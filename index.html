@@ -1,0 +1,2379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07050c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FARRES APP" />
+  <title>FARRES APP</title>
+
+  <!-- Favicon SVG integrado (sin archivos externos) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23110c1c'/%3E%3Cpath d='M36 10L16 36h14l-2 18 20-26H34l2-18z' fill='%23a855f7'/%3E%3C/svg%3E" />
+
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Íconos Font Awesome 6 Free -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React 18 + Babel para ejecutar JSX directo en el navegador sin compiladores -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #07050c;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Scrollbar sutil oscuro */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.28); }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:14px;">
+      Iniciando FARRES APP...
+    </div>
+  </div>
+
+  <!-- Manifiesto PWA dinámico para permitir instalación como App en Edge / Chrome / Android -->
+  <script>
+    (function setupPwaManifest() {
+      try {
+        const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23110c1c'/%3E%3Cpath d='M288 80L128 288h112l-16 144 160-208H272l16-144z' fill='%23a855f7'/%3E%3C/svg%3E";
+        const manifest = {
+          name: 'FARRES APP',
+          short_name: 'FARRES APP',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#07050c',
+          theme_color: '#07050c',
+          icons: [{ src: iconSvg, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {}
+    })();
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // =========================================================================
+    // UTILIDADES GENERALES
+    // =========================================================================
+    const getLocalDateKey = (d = new Date()) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    const parseDateKey = (k) => {
+      const [y, m, d] = (k || '').split('-').map(Number);
+      return new Date(y || 2026, (m || 1) - 1, d || 1);
+    };
+
+    const WEEKDAYS = [
+      { id: 1, short: 'Lun' }, { id: 2, short: 'Mar' }, { id: 3, short: 'Mié' },
+      { id: 4, short: 'Jue' }, { id: 5, short: 'Vie' }, { id: 6, short: 'Sáb' }, { id: 0, short: 'Dom' }
+    ];
+    const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+
+    const isHabitScheduledOn = (h, dateKey) => {
+      const days = Array.isArray(h.daysOfWeek) && h.daysOfWeek.length ? h.daysOfWeek : ALL_DAYS;
+      return days.includes(parseDateKey(dateKey).getDay());
+    };
+
+    const fmtTime = (sec) => {
+      const t = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+      return h > 0
+        ? `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+        : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    };
+
+    const fmtMoney = (v) =>
+      new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(Number(v) || 0);
+
+    const playBeep = () => {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx(), osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        g.gain.setValueAtTime(0.14, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.35);
+      } catch (e) {}
+    };
+
+    // Componente helper para íconos vectoriales nítidos
+    function FaIcon({ name, className = '', style }) {
+      return <i className={`fa-solid ${name} ${className}`} style={style} aria-hidden="true" />;
+    }
+
+    // =========================================================================
+    // 16 TEMAS OSCUROS
+    // =========================================================================
+    const THEMES = {
+      purple: { name: 'Negro y Morado Oscuro', hex: '#9333ea', bgMain: 'bg-[#07050c]', bgCard: 'bg-[#110c1c]', bgSub: 'bg-[#191229]', border: 'border-purple-900/50', btn: 'bg-purple-600 hover:bg-purple-500 text-white', soft: 'bg-purple-500/15 border-purple-500/40 text-purple-300', text: 'text-purple-400' },
+      red: { name: 'Negro y Rojo Oscuro', hex: '#dc2626', bgMain: 'bg-[#0a0506]', bgCard: 'bg-[#160b0d]', bgSub: 'bg-[#211013]', border: 'border-red-900/50', btn: 'bg-red-600 hover:bg-red-500 text-white', soft: 'bg-red-500/15 border-red-500/40 text-red-300', text: 'text-red-400' },
+      midnight: { name: 'Negro y Azul Medianoche', hex: '#2563eb', bgMain: 'bg-[#050811]', bgCard: 'bg-[#0b1224]', bgSub: 'bg-[#111c36]', border: 'border-blue-900/50', btn: 'bg-blue-600 hover:bg-blue-500 text-white', soft: 'bg-blue-500/15 border-blue-500/40 text-blue-300', text: 'text-blue-400' },
+      emerald: { name: 'Negro y Esmeralda Oscuro', hex: '#059669', bgMain: 'bg-[#040a08]', bgCard: 'bg-[#0a1713]', bgSub: 'bg-[#10241e]', border: 'border-emerald-900/50', btn: 'bg-emerald-600 hover:bg-emerald-500 text-white', soft: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300', text: 'text-emerald-400' },
+      gold: { name: 'Negro y Dorado Oscuro', hex: '#d97706', bgMain: 'bg-[#0a0804]', bgCard: 'bg-[#171209]', bgSub: 'bg-[#241c0e]', border: 'border-amber-900/50', btn: 'bg-amber-600 hover:bg-amber-500 text-white', soft: 'bg-amber-500/15 border-amber-500/40 text-amber-300', text: 'text-amber-400' },
+      cyan: { name: 'Negro y Cian Profundo', hex: '#0891b2', bgMain: 'bg-[#040a0c]', bgCard: 'bg-[#09161b]', bgSub: 'bg-[#0e232b]', border: 'border-cyan-900/50', btn: 'bg-cyan-600 hover:bg-cyan-500 text-white', soft: 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300', text: 'text-cyan-400' },
+      neonpink: { name: 'Negro y Rosa Neón', hex: '#db2777', bgMain: 'bg-[#0b0408]', bgCard: 'bg-[#180a13]', bgSub: 'bg-[#25101e]', border: 'border-pink-900/50', btn: 'bg-pink-600 hover:bg-pink-500 text-white', soft: 'bg-pink-500/15 border-pink-500/40 text-pink-300', text: 'text-pink-400' },
+      minimal: { name: 'Negro Puro Minimalista', hex: '#e2e8f0', bgMain: 'bg-[#050505]', bgCard: 'bg-[#101012]', bgSub: 'bg-[#1a1a1f]', border: 'border-zinc-800', btn: 'bg-zinc-100 hover:bg-white text-zinc-950', soft: 'bg-zinc-200/10 border-zinc-600/50 text-zinc-200', text: 'text-zinc-200' },
+      crimson: { name: 'Carmesí Sangre', hex: '#be123c', bgMain: 'bg-[#090305]', bgCard: 'bg-[#15070c]', bgSub: 'bg-[#210b12]', border: 'border-rose-900/50', btn: 'bg-rose-700 hover:bg-rose-600 text-white', soft: 'bg-rose-600/15 border-rose-500/40 text-rose-300', text: 'text-rose-400' },
+      imperial: { name: 'Violeta Imperial', hex: '#7c3aed', bgMain: 'bg-[#06040e]', bgCard: 'bg-[#100a21]', bgSub: 'bg-[#181033]', border: 'border-violet-900/50', btn: 'bg-violet-600 hover:bg-violet-500 text-white', soft: 'bg-violet-500/15 border-violet-500/40 text-violet-300', text: 'text-violet-400' },
+      indigo: { name: 'Índigo Espacial', hex: '#4f46e5', bgMain: 'bg-[#040510]', bgCard: 'bg-[#0b0d24]', bgSub: 'bg-[#121638]', border: 'border-indigo-900/50', btn: 'bg-indigo-600 hover:bg-indigo-500 text-white', soft: 'bg-indigo-500/15 border-indigo-500/40 text-indigo-300', text: 'text-indigo-400' },
+      lime: { name: 'Lima Neón', hex: '#65a30d', bgMain: 'bg-[#060a03]', bgCard: 'bg-[#0f1708]', bgSub: 'bg-[#17240d]', border: 'border-lime-900/50', btn: 'bg-lime-600 hover:bg-lime-500 text-slate-950', soft: 'bg-lime-500/15 border-lime-500/40 text-lime-300', text: 'text-lime-400' },
+      teal: { name: 'Turquesa Ártico', hex: '#0d9488', bgMain: 'bg-[#030a0a]', bgCard: 'bg-[#081717]', bgSub: 'bg-[#0d2424]', border: 'border-teal-900/50', btn: 'bg-teal-600 hover:bg-teal-500 text-white', soft: 'bg-teal-500/15 border-teal-500/40 text-teal-300', text: 'text-teal-400' },
+      fire: { name: 'Naranja Fuego', hex: '#ea580c', bgMain: 'bg-[#0b0603]', bgCard: 'bg-[#190e07]', bgSub: 'bg-[#26160b]', border: 'border-orange-900/50', btn: 'bg-orange-600 hover:bg-orange-500 text-white', soft: 'bg-orange-500/15 border-orange-500/40 text-orange-300', text: 'text-orange-400' },
+      cyber: { name: 'Magenta Cyberpunk', hex: '#c026d3', bgMain: 'bg-[#0a040c]', bgCard: 'bg-[#17091b]', bgSub: 'bg-[#240e2b]', border: 'border-fuchsia-900/50', btn: 'bg-fuchsia-600 hover:bg-fuchsia-500 text-white', soft: 'bg-fuchsia-500/15 border-fuchsia-500/40 text-fuchsia-300', text: 'text-fuchsia-400' },
+      titanium: { name: 'Plata Titanio', hex: '#64748b', bgMain: 'bg-[#06080b]', bgCard: 'bg-[#0f131a]', bgSub: 'bg-[#181f2a]', border: 'border-slate-700/60', btn: 'bg-slate-500 hover:bg-slate-400 text-white', soft: 'bg-slate-500/15 border-slate-500/40 text-slate-300', text: 'text-slate-300' },
+    };
+
+    // =========================================================================
+    // 55 ÍCONOS PARA HÁBITOS
+    // =========================================================================
+    const HABIT_ICONS = [
+      { id: 'droplets', label: 'Agua', fa: 'fa-droplet' }, { id: 'dumbbell', label: 'Gimnasio', fa: 'fa-dumbbell' },
+      { id: 'book', label: 'Lectura', fa: 'fa-book-open' }, { id: 'moon', label: 'Sueño', fa: 'fa-moon' },
+      { id: 'brain', label: 'Mente', fa: 'fa-brain' }, { id: 'flame', label: 'Fuego', fa: 'fa-fire' },
+      { id: 'heart', label: 'Salud', fa: 'fa-heart' }, { id: 'code', label: 'Programar', fa: 'fa-code' },
+      { id: 'briefcase', label: 'Trabajo', fa: 'fa-briefcase' }, { id: 'zap', label: 'Energía', fa: 'fa-bolt' },
+      { id: 'sun', label: 'Mañana', fa: 'fa-sun' }, { id: 'apple', label: 'Dieta', fa: 'fa-apple-whole' },
+      { id: 'pill', label: 'Vitaminas', fa: 'fa-pills' }, { id: 'activity', label: 'Cardio', fa: 'fa-heart-pulse' },
+      { id: 'bike', label: 'Bici', fa: 'fa-bicycle' }, { id: 'target', label: 'Enfoque', fa: 'fa-bullseye' },
+      { id: 'clock', label: 'Puntual', fa: 'fa-clock' }, { id: 'pen', label: 'Escribir', fa: 'fa-pen' },
+      { id: 'languages', label: 'Idiomas', fa: 'fa-language' }, { id: 'music', label: 'Música', fa: 'fa-music' },
+      { id: 'headphones', label: 'Podcast', fa: 'fa-headphones' }, { id: 'piggy', label: 'Ahorro', fa: 'fa-piggy-bank' },
+      { id: 'home', label: 'Orden', fa: 'fa-house' }, { id: 'phoneoff', label: 'Sin Pantalla', fa: 'fa-mobile-screen-button' },
+      { id: 'snowflake', label: 'Ducha Fría', fa: 'fa-snowflake' }, { id: 'shield', label: 'Disciplina', fa: 'fa-shield-halved' },
+      { id: 'coffee', label: 'Café', fa: 'fa-mug-hot' }, { id: 'bed', label: 'Descanso', fa: 'fa-bed' },
+      { id: 'leaf', label: 'Naturaleza', fa: 'fa-leaf' }, { id: 'waves', label: 'Natación', fa: 'fa-person-swimming' },
+      { id: 'timer', label: 'Pomodoro', fa: 'fa-stopwatch' }, { id: 'lightbulb', label: 'Ideas', fa: 'fa-lightbulb' },
+      { id: 'camera', label: 'Foto', fa: 'fa-camera' }, { id: 'video', label: 'Video', fa: 'fa-video' },
+      { id: 'mic', label: 'Voz', fa: 'fa-microphone' }, { id: 'film', label: 'Cine', fa: 'fa-film' },
+      { id: 'gamepad', label: 'Ocio', fa: 'fa-gamepad' }, { id: 'smile', label: 'Ánimo', fa: 'fa-face-smile' },
+      { id: 'star', label: 'Meta', fa: 'fa-star' }, { id: 'sparkles', label: 'Hábito Top', fa: 'fa-wand-magic-sparkles' },
+      { id: 'trophy', label: 'Logro', fa: 'fa-trophy' }, { id: 'award', label: 'Medalla', fa: 'fa-award' },
+      { id: 'compass', label: 'Rumbo', fa: 'fa-compass' }, { id: 'globe', label: 'Mundo', fa: 'fa-globe' },
+      { id: 'wallet', label: 'Finanzas', fa: 'fa-wallet' }, { id: 'card', label: 'Sin Gastos', fa: 'fa-credit-card' },
+      { id: 'bag', label: 'Compras', fa: 'fa-bag-shopping' }, { id: 'gift', label: 'Gratitud', fa: 'fa-gift' },
+      { id: 'mail', label: 'Correos', fa: 'fa-envelope' }, { id: 'monitor', label: 'Estudio PC', fa: 'fa-desktop' },
+      { id: 'bell', label: 'Alarma', fa: 'fa-bell' }, { id: 'battery', label: 'Recarga', fa: 'fa-battery-full' },
+      { id: 'utensils', label: 'Comida', fa: 'fa-utensils' }, { id: 'file', label: 'Apuntes', fa: 'fa-file-lines' },
+      { id: 'ban', label: 'Evitar', fa: 'fa-ban' },
+    ];
+
+    // =========================================================================
+    // 18 COLORES PARA HÁBITOS Y NOTAS
+    // =========================================================================
+    const COLOR_PALETTE = [
+      { id: 'purple', name: 'Morado', hex: '#a855f7' }, { id: 'red', name: 'Rojo', hex: '#ef4444' },
+      { id: 'blue', name: 'Azul', hex: '#3b82f6' }, { id: 'emerald', name: 'Esmeralda', hex: '#10b981' },
+      { id: 'amber', name: 'Dorado', hex: '#f59e0b' }, { id: 'cyan', name: 'Cian', hex: '#06b6d4' },
+      { id: 'pink', name: 'Rosa', hex: '#ec4899' }, { id: 'orange', name: 'Naranja', hex: '#f97316' },
+      { id: 'lime', name: 'Lima', hex: '#84cc16' }, { id: 'teal', name: 'Turquesa', hex: '#14b8a6' },
+      { id: 'indigo', name: 'Índigo', hex: '#6366f1' }, { id: 'violet', name: 'Violeta', hex: '#8b5cf6' },
+      { id: 'rose', name: 'Carmesí', hex: '#f43f5e' }, { id: 'fuchsia', name: 'Fucsia', hex: '#d946ef' },
+      { id: 'sky', name: 'Celeste', hex: '#0ea5e9' }, { id: 'yellow', name: 'Amarillo', hex: '#eab308' },
+      { id: 'slate', name: 'Plata', hex: '#94a3b8' }, { id: 'white', name: 'Blanco', hex: '#f8fafc' },
+    ];
+
+    const NAV_ITEMS_DEF = [
+      { id: 'dashboard', label: 'Resumen', fa: 'fa-table-cells-large' },
+      { id: 'habits', label: 'Hábitos', fa: 'fa-circle-check' },
+      { id: 'fit', label: 'Sección Fit', fa: 'fa-dumbbell' },
+      { id: 'diet', label: 'Dieta', fa: 'fa-utensils' },
+      { id: 'agenda', label: 'Agenda Personal', fa: 'fa-note-sticky' },
+      { id: 'vices', label: 'Malos Hábitos', fa: 'fa-ban' },
+      { id: 'finance', label: 'Finanzas', fa: 'fa-wallet' },
+      { id: 'settings', label: 'Configuración', fa: 'fa-gear' },
+    ];
+
+    const DASHBOARD_WIDGETS_DEF = [
+      { id: 'w_habits', label: 'Hábitos de Hoy' },
+      { id: 'w_fit', label: 'Entrenamiento de Hoy' },
+      { id: 'w_diet', label: 'Dieta e Hidratación' },
+      { id: 'w_agenda', label: 'Agenda Personal' },
+      { id: 'w_vices', label: 'Rachas Sin Vicios' },
+      { id: 'w_finance', label: 'Patrimonio y Finanzas' },
+    ];
+
+    const EMPTY_ACCOUNT_DATA = () => ({
+      theme: 'purple',
+      navOrder: NAV_ITEMS_DEF.map((n) => n.id),
+      hiddenNav: [],
+      dashboardOrder: DASHBOARD_WIDGETS_DEF.map((w) => w.id),
+      hiddenWidgets: [],
+      sectionOrders: {
+        habits: ['h_list'],
+        fit: ['f_workout'],
+        diet: ['d_water', 'd_macros', 'd_meals'],
+        agenda: ['a_goals', 'a_notes'],
+        vices: ['v_list'],
+        finance: ['fin_summary', 'fin_categories', 'fin_history'],
+      },
+      closedPanels: {},
+      habits: [],
+      fitDays: [],
+      fitLogs: [],
+      meals: [],
+      mealChecks: {},
+      waterByDate: {},
+      waterGoal: 10,
+      goals: [],
+      notes: [],
+      vices: [],
+      baseWealth: 0,
+      transactions: [],
+    });
+
+    // =========================================================================
+    // TARJETA ARRASTRABLE Y CERRABLE (SOPORTA MOUSE Y PULGAR EN CELULAR)
+    // =========================================================================
+    function PanelCard({ id, title, faIcon, theme, collapsed, onToggleCollapse, onDragStart, onDrop, rightAction, children }) {
+      return (
+        <div
+          draggable
+          data-drag-id={id}
+          onDragStart={(e) => onDragStart && onDragStart(e, id)}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => onDrop && onDrop(e, id)}
+          className={`${theme.bgCard} border ${theme.border} rounded-2xl p-4 sm:p-5 transition-all shadow-lg`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                className="cursor-grab active:cursor-grabbing text-slate-500 hover:text-slate-300 shrink-0 px-1"
+                title="Mantener presionado y arrastrar para mover"
+              >
+                <FaIcon name="fa-grip-vertical" className="text-sm" />
+              </span>
+              {faIcon && <FaIcon name={faIcon} className={`text-sm shrink-0 ${theme.text}`} />}
+              <h3 className="font-semibold text-white text-sm sm:text-base truncate">{title}</h3>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {rightAction}
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                className="text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition"
+              >
+                {collapsed ? 'Abrir' : 'Cerrar'}
+              </button>
+            </div>
+          </div>
+          {!collapsed && <div className="mt-4">{children}</div>}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // GRÁFICO SVG CONTINUO TIPO FUNCIÓN
+    // =========================================================================
+    function FunctionLineChart({ points, colorHex, maxVal = 100, suffix = '%' }) {
+      const w = 600, h = 190, pad = 32;
+      if (!points.length) return <p className="text-sm text-slate-500 text-center py-8">Sin datos suficientes todavía.</p>;
+      const safeMax = Math.max(maxVal, ...points.map((p) => p.value), 1);
+      const coords = points.map((p, i) => {
+        const x = pad + (i * (w - pad * 2)) / Math.max(points.length - 1, 1);
+        const y = h - pad - ((p.value / safeMax) * (h - pad * 2));
+        return { ...p, x, y };
+      });
+      let dPath = `M ${coords[0].x} ${coords[0].y}`;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const xc = (coords[i].x + coords[i + 1].x) / 2;
+        const yc = (coords[i].y + coords[i + 1].y) / 2;
+        dPath += ` Q ${coords[i].x} ${coords[i].y}, ${xc} ${yc}`;
+      }
+      const last = coords[coords.length - 1];
+      dPath += ` T ${last.x} ${last.y}`;
+      const areaPath = `${dPath} L ${last.x} ${h - pad} L ${coords[0].x} ${h - pad} Z`;
+      const gradId = `grad-${colorHex.replace('#', '')}`;
+
+      return (
+        <div className="w-full overflow-x-auto">
+          <svg viewBox={`0 0 ${w} ${h}`} className="w-full min-w-[320px] h-48">
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={colorHex} stopOpacity="0.38" />
+                <stop offset="100%" stopColor={colorHex} stopOpacity="0.02" />
+              </linearGradient>
+            </defs>
+            {[0, 0.5, 1].map((r, i) => {
+              const y = h - pad - r * (h - pad * 2);
+              return (
+                <g key={i}>
+                  <line x1={pad} y1={y} x2={w - pad} y2={y} stroke="rgba(255,255,255,0.08)" strokeDasharray="4 4" />
+                  <text x={2} y={y + 4} fill="#64748b" fontSize="10">{Math.round(r * safeMax)}{suffix}</text>
+                </g>
+              );
+            })}
+            <path d={areaPath} fill={`url(#${gradId})`} />
+            <path d={dPath} fill="none" stroke={colorHex} strokeWidth="3" strokeLinecap="round" />
+            {coords.map((c, idx) => (
+              <g key={idx}>
+                <circle cx={c.x} cy={c.y} r="4" fill={colorHex} stroke="#0a0a0f" strokeWidth="2" />
+                {(points.length <= 10 || idx % 2 === 0 || idx === points.length - 1) && (
+                  <text x={c.x} y={h - 8} textAnchor="middle" fill="#94a3b8" fontSize="10">{c.label}</text>
+                )}
+              </g>
+            ))}
+          </svg>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // CALENDARIO MENSUAL INTERACTIVO
+    // =========================================================================
+    function MonthCalendar({ monthDate, onChangeMonth, renderDayStatus, theme }) {
+      const year = monthDate.getFullYear();
+      const month = monthDate.getMonth();
+      const firstDay = new Date(year, month, 1);
+      const offset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayKey = getLocalDateKey();
+      const monthName = firstDay.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+      const cells = [];
+      for (let i = 0; i < offset; i++) cells.push(null);
+      for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+
+      return (
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <button type="button" onClick={() => onChangeMonth(new Date(year, month - 1, 1))} className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300">
+              <FaIcon name="fa-chevron-left" className="text-xs" />
+            </button>
+            <span className="font-semibold capitalize text-white text-sm">{monthName}</span>
+            <button type="button" onClick={() => onChangeMonth(new Date(year, month + 1, 1))} className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300">
+              <FaIcon name="fa-chevron-right" className="text-xs" />
+            </button>
+          </div>
+          <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] text-slate-400 mb-1.5">
+            {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => <div key={d}>{d}</div>)}
+          </div>
+          <div className="grid grid-cols-7 gap-1.5">
+            {cells.map((day, idx) => {
+              if (!day) return <div key={`e-${idx}`} />;
+              const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              const info = renderDayStatus(key);
+              const isToday = key === todayKey;
+              return (
+                <div
+                  key={key}
+                  title={info.title || ''}
+                  className={`min-h-[44px] rounded-xl p-1 flex flex-col items-center justify-center border text-xs transition ${
+                    info.level === 'full' ? `${theme.soft}` :
+                    info.level === 'partial' ? 'bg-amber-500/15 border-amber-500/40 text-amber-200' :
+                    'bg-white/[0.03] border-white/5 text-slate-400'
+                  } ${isToday ? 'ring-2 ring-white/70' : ''}`}
+                >
+                  <span className="font-semibold">{day}</span>
+                  {info.badge && <span className="text-[9px] leading-tight truncate max-w-full opacity-90">{info.badge}</span>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // APLICACIÓN PRINCIPAL FARRES APP
+    // =========================================================================
+    function App() {
+      // Reloj en tiempo real para actualizar la fecha al pasar medianoche
+      const [todayKey, setTodayKey] = useState(() => getLocalDateKey());
+      useEffect(() => {
+        const id = setInterval(() => {
+          const k = getLocalDateKey();
+          setTodayKey((prev) => (prev !== k ? k : prev));
+        }, 30000);
+        return () => clearInterval(id);
+      }, []);
+
+      // Sesión persistente (no se cierra hasta que tocás "Cambiar Cuenta")
+      const [session, setSession] = useState(() => {
+        try {
+          const saved = localStorage.getItem('farres_active_session');
+          return saved ? JSON.parse(saved) : null;
+        } catch (e) { return null; }
+      });
+
+      // Login / Crear cuenta
+      const [authMode, setAuthMode] = useState('login');
+      const [authUsername, setAuthUsername] = useState('');
+      const [authDisplayName, setAuthDisplayName] = useState('');
+      const [authPassword, setAuthPassword] = useState('');
+      const [showPass, setShowPass] = useState(false);
+      const [authError, setAuthError] = useState('');
+      const [usernameTaken, setUsernameTaken] = useState(false);
+
+      // Estado de datos de la cuenta
+      const [data, setData] = useState(EMPTY_ACCOUNT_DATA);
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+      const [draggedId, setDraggedId] = useState(null);
+      const [statusToast, setStatusToast] = useState('');
+
+      // Sub-pestañas y formularios: Hábitos
+      const [habitsTab, setHabitsTab] = useState('today');
+      const [showAddHabit, setShowAddHabit] = useState(false);
+      const [newHabitName, setNewHabitName] = useState('');
+      const [newHabitIcon, setNewHabitIcon] = useState('droplets');
+      const [newHabitColor, setNewHabitColor] = useState('#a855f7');
+      const [newHabitDays, setNewHabitDays] = useState(ALL_DAYS);
+      const [showIconPicker, setShowIconPicker] = useState(false);
+      const [editingHabitDaysId, setEditingHabitDaysId] = useState(null);
+      const [habitsCalMonth, setHabitsCalMonth] = useState(() => new Date());
+
+      // Fit (3 pestañas)
+      const [fitTab, setFitTab] = useState('today');
+      const [selectedFitDayId, setSelectedFitDayId] = useState('');
+      const [workoutRunning, setWorkoutRunning] = useState(false);
+      const [workoutSeconds, setWorkoutSeconds] = useState(0);
+      const [activeSets, setActiveSets] = useState({});
+      const [restSeconds, setRestSeconds] = useState(0);
+      const [restRunning, setRestRunning] = useState(false);
+      const [fitFinishedMsg, setFitFinishedMsg] = useState('');
+      const [newDayName, setNewDayName] = useState('');
+      const [editDayId, setEditDayId] = useState('');
+      const [newExName, setNewExName] = useState('');
+      const [newExSets, setNewExSets] = useState('4');
+      const [newExRest, setNewExRest] = useState('90');
+      const [fitCalMonth, setFitCalMonth] = useState(() => new Date());
+      const [statsExName, setStatsExName] = useState('');
+
+      // Dieta
+      const [showAddMeal, setShowAddMeal] = useState(false);
+      const [mealForm, setMealForm] = useState({ name: '', time: '13:00', calories: '', protein: '' });
+
+      // Agenda Personal
+      const [showAddGoal, setShowAddGoal] = useState(false);
+      const [goalForm, setGoalForm] = useState({ title: '', category: 'Personal', targetDate: '' });
+      const [showAddNote, setShowAddNote] = useState(false);
+      const [noteForm, setNoteForm] = useState({ id: null, title: '', content: '', color: '#a855f7' });
+      const [noteSearch, setNoteSearch] = useState('');
+
+      // Malos Hábitos
+      const [showAddVice, setShowAddVice] = useState(false);
+      const [viceForm, setViceForm] = useState({ name: '', startDate: getLocalDateKey(), dailyCost: '' });
+
+      // Finanzas
+      const [showAddTx, setShowAddTx] = useState(false);
+      const [txForm, setTxForm] = useState({ type: 'expense', amount: '', category: 'Comida', description: '' });
+      const [baseWealthInput, setBaseWealthInput] = useState('');
+
+      const fileImportRef = useRef(null);
+
+      const showToast = (msg) => {
+        setStatusToast(msg);
+        setTimeout(() => setStatusToast(''), 3000);
+      };
+
+      // --- ALMACENAMIENTO LOCAL PERMANENTE POR CUENTA ---
+      const getLocalAccounts = () => {
+        try { return JSON.parse(localStorage.getItem('farres_accounts_v2') || '{}'); } catch (e) { return {}; }
+      };
+      const setLocalAccounts = (obj) => {
+        try { localStorage.setItem('farres_accounts_v2', JSON.stringify(obj)); } catch (e) {}
+      };
+
+      // Detectar nombre de usuario duplicado en tiempo real
+      useEffect(() => {
+        if (authMode !== 'register') { setUsernameTaken(false); return; }
+        const clean = authUsername.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '');
+        if (!clean) { setUsernameTaken(false); return; }
+        const locals = getLocalAccounts();
+        setUsernameTaken(!!locals[clean]);
+      }, [authUsername, authMode]);
+
+      // Cargar cuenta al iniciar sesión
+      useEffect(() => {
+        if (!session || !session.username) {
+          setData(EMPTY_ACCOUNT_DATA());
+          return;
+        }
+        const accs = getLocalAccounts();
+        const saved = accs[session.username]?.data;
+        if (saved) {
+          const merged = { ...EMPTY_ACCOUNT_DATA(), ...saved };
+          setData(merged);
+          setBaseWealthInput(String(merged.baseWealth || 0));
+        } else {
+          setData(EMPTY_ACCOUNT_DATA());
+          setBaseWealthInput('0');
+        }
+      }, [session?.username]);
+
+      // Guardar cada cambio al instante
+      const updateData = (updater) => {
+        setData((prev) => {
+          const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
+          if (session?.username) {
+            const accs = getLocalAccounts();
+            accs[session.username] = {
+              ...(accs[session.username] || { username: session.username, displayName: session.displayName }),
+              data: next,
+            };
+            setLocalAccounts(accs);
+          }
+          return next;
+        });
+      };
+
+      // --- LOGIN / REGISTRO / LOGOUT ---
+      const handleAuthSubmit = (e) => {
+        e.preventDefault();
+        setAuthError('');
+        const cleanUser = authUsername.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '');
+        if (!cleanUser || !authPassword) {
+          setAuthError('Completá tu usuario y contraseña.');
+          return;
+        }
+        const locals = getLocalAccounts();
+
+        if (authMode === 'register') {
+          if (locals[cleanUser]) {
+            setAuthError('Ese nombre de usuario ya existe. Elegí otro.');
+            return;
+          }
+          const displayName = authDisplayName.trim() || cleanUser;
+          const freshData = EMPTY_ACCOUNT_DATA();
+          locals[cleanUser] = {
+            username: cleanUser,
+            displayName,
+            password: authPassword,
+            createdAt: Date.now(),
+            data: freshData,
+          };
+          setLocalAccounts(locals);
+          const newSession = { username: cleanUser, displayName };
+          localStorage.setItem('farres_active_session', JSON.stringify(newSession));
+          setData(freshData);
+          setSession(newSession);
+          setActiveTab('dashboard');
+        } else {
+          const acc = locals[cleanUser];
+          if (!acc) {
+            setAuthError('No existe una cuenta con ese usuario.');
+            return;
+          }
+          if (acc.password !== authPassword) {
+            setAuthError('Contraseña incorrecta.');
+            return;
+          }
+          const newSession = { username: cleanUser, displayName: acc.displayName || cleanUser };
+          localStorage.setItem('farres_active_session', JSON.stringify(newSession));
+          setSession(newSession);
+          setActiveTab('dashboard');
+        }
+
+        setAuthUsername('');
+        setAuthPassword('');
+        setAuthDisplayName('');
+      };
+
+      const handleLogout = () => {
+        localStorage.removeItem('farres_active_session');
+        setSession(null);
+        setData(EMPTY_ACCOUNT_DATA());
+        setWorkoutRunning(false);
+        setWorkoutSeconds(0);
+        setRestRunning(false);
+        setRestSeconds(0);
+      };
+
+      // Exportar / Importar copia de seguridad (ideal para pasar datos entre PC y celular)
+      const exportBackup = () => {
+        try {
+          const payload = {
+            app: 'FARRES_APP',
+            username: session.username,
+            displayName: session.displayName,
+            exportedAt: new Date().toISOString(),
+            data,
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `farres-app-${session.username}-${todayKey}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Copia de seguridad descargada.');
+        } catch (e) {
+          showToast('No se pudo exportar.');
+        }
+      };
+
+      const importBackup = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            const incoming = parsed?.data || parsed;
+            if (incoming && typeof incoming === 'object') {
+              const merged = { ...EMPTY_ACCOUNT_DATA(), ...incoming };
+              updateData(merged);
+              setBaseWealthInput(String(merged.baseWealth || 0));
+              showToast('Datos restaurados correctamente.');
+            }
+          } catch (err) {
+            showToast('El archivo no es válido.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      };
+
+      // --- CRONÓMETROS DE GIMNASIO ---
+      useEffect(() => {
+        if (!workoutRunning) return;
+        const t = setInterval(() => setWorkoutSeconds((s) => s + 1), 1000);
+        return () => clearInterval(t);
+      }, [workoutRunning]);
+
+      useEffect(() => {
+        if (!restRunning) return;
+        const t = setInterval(() => {
+          setRestSeconds((s) => {
+            if (s <= 1) {
+              setRestRunning(false);
+              playBeep();
+              return 0;
+            }
+            return s - 1;
+          });
+        }, 1000);
+        return () => clearInterval(t);
+      }, [restRunning]);
+
+      const theme = THEMES[data.theme] || THEMES.purple;
+
+      // --- ARRASTRAR Y SOLTAR GENÉRICO ---
+      const reorderList = (list, fromId, toId) => {
+        const fromIdx = list.indexOf(fromId);
+        const toIdx = list.indexOf(toId);
+        if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return list;
+        const next = [...list];
+        const [moved] = next.splice(fromIdx, 1);
+        next.splice(toIdx, 0, moved);
+        return next;
+      };
+
+      const handleDropSectionPanel = (sectionKey, targetId) => {
+        if (!draggedId || draggedId === targetId) return;
+        updateData((prev) => {
+          const currentOrder = prev.sectionOrders?.[sectionKey] || [];
+          return {
+            ...prev,
+            sectionOrders: { ...prev.sectionOrders, [sectionKey]: reorderList(currentOrder, draggedId, targetId) }
+          };
+        });
+        setDraggedId(null);
+      };
+
+      const togglePanelClosed = (panelKey) => {
+        updateData((prev) => ({
+          ...prev,
+          closedPanels: { ...(prev.closedPanels || {}), [panelKey]: !prev.closedPanels?.[panelKey] }
+        }));
+      };
+
+      // --- CÁLCULOS DE HÁBITOS ---
+      const todayHabits = useMemo(
+        () => (data.habits || []).filter((h) => isHabitScheduledOn(h, todayKey)),
+        [data.habits, todayKey]
+      );
+      const todayHabitsCompleted = todayHabits.filter((h) => h.logs?.[todayKey]).length;
+      const todayHabitsPct = todayHabits.length ? Math.round((todayHabitsCompleted / todayHabits.length) * 100) : 0;
+
+      const habitChartPoints = useMemo(() => {
+        const pts = [];
+        for (let i = 13; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const key = getLocalDateKey(d);
+          const scheduled = (data.habits || []).filter((h) => isHabitScheduledOn(h, key));
+          const done = scheduled.filter((h) => h.logs?.[key]).length;
+          const pct = scheduled.length ? Math.round((done / scheduled.length) * 100) : 0;
+          pts.push({ label: `${d.getDate()}/${d.getMonth() + 1}`, value: pct });
+        }
+        return pts;
+      }, [data.habits, todayKey]);
+
+      // --- CÁLCULOS DE GIMNASIO (FIT) ---
+      const currentFitDay = useMemo(
+        () => (data.fitDays || []).find((d) => d.id === selectedFitDayId) || (data.fitDays || [])[0] || null,
+        [data.fitDays, selectedFitDayId]
+      );
+
+      const getLastExerciseLog = (exName) => {
+        const logs = [...(data.fitLogs || [])].reverse();
+        for (const log of logs) {
+          const found = (log.exercises || []).find((e) => e.name.toLowerCase() === exName.toLowerCase());
+          if (found) return found;
+        }
+        return null;
+      };
+
+      const startFitWorkout = () => {
+        if (!currentFitDay) return;
+        const initSets = {};
+        (currentFitDay.exercises || []).forEach((ex) => {
+          const prev = getLastExerciseLog(ex.name);
+          initSets[ex.id] = Array.from({ length: Number(ex.sets) || 3 }, (_, idx) => ({
+            weight: prev?.sets?.[idx]?.weight ?? '',
+            reps: prev?.sets?.[idx]?.reps ?? '',
+            done: false,
+          }));
+        });
+        setActiveSets(initSets);
+        setWorkoutSeconds(0);
+        setWorkoutRunning(true);
+        setFitFinishedMsg('');
+      };
+
+      const finishFitWorkout = () => {
+        if (!currentFitDay) return;
+        const exercisesRecorded = (currentFitDay.exercises || []).map((ex) => {
+          const sets = (activeSets[ex.id] || []).map((s) => ({
+            weight: Number(s.weight) || 0,
+            reps: Number(s.reps) || 0,
+            done: !!s.done,
+          }));
+          const maxWeight = Math.max(0, ...sets.map((s) => s.weight));
+          return { name: ex.name, sets, maxWeight };
+        });
+        const newLog = {
+          id: Date.now().toString(),
+          date: todayKey,
+          dayId: currentFitDay.id,
+          dayName: currentFitDay.name,
+          duration: workoutSeconds,
+          exercises: exercisesRecorded,
+        };
+        updateData((prev) => ({ ...prev, fitLogs: [...(prev.fitLogs || []), newLog] }));
+        setWorkoutRunning(false);
+        setRestRunning(false);
+        setRestSeconds(0);
+        setFitFinishedMsg(`¡Terminaste tu sesión de ${currentFitDay.name} de hoy!`);
+      };
+
+      const fitStats = useMemo(() => {
+        const logs = data.fitLogs || [];
+        const now = new Date();
+        const startOfWeek = new Date(now);
+        startOfWeek.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+        startOfWeek.setHours(0, 0, 0, 0);
+        const weekCount = logs.filter((l) => parseDateKey(l.date) >= startOfWeek).length;
+        const monthCount = logs.filter((l) => {
+          const d = parseDateKey(l.date);
+          return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        }).length;
+        const todayLog = logs.find((l) => l.date === todayKey);
+        return { weekCount, monthCount, totalCount: logs.length, todayLog };
+      }, [data.fitLogs, todayKey]);
+
+      const allExerciseNames = useMemo(() => {
+        const set = new Set();
+        (data.fitDays || []).forEach((d) => (d.exercises || []).forEach((e) => set.add(e.name)));
+        (data.fitLogs || []).forEach((l) => (l.exercises || []).forEach((e) => set.add(e.name)));
+        return Array.from(set);
+      }, [data.fitDays, data.fitLogs]);
+
+      // --- CÁLCULOS DE DIETA ---
+      const todayWater = data.waterByDate?.[todayKey] || 0;
+      const todayMealChecks = data.mealChecks?.[todayKey] || {};
+      const dietTotals = useMemo(() => {
+        let totalCal = 0, doneCal = 0, totalPro = 0, donePro = 0;
+        (data.meals || []).forEach((m) => {
+          const c = Number(m.calories) || 0, p = Number(m.protein) || 0;
+          totalCal += c; totalPro += p;
+          if (todayMealChecks[m.id]) { doneCal += c; donePro += p; }
+        });
+        return { totalCal, doneCal, totalPro, donePro };
+      }, [data.meals, todayMealChecks]);
+
+      // --- CÁLCULOS DE FINANZAS ---
+      const financeTotals = useMemo(() => {
+        let income = 0, expense = 0;
+        const byCat = {};
+        (data.transactions || []).forEach((t) => {
+          const amt = Number(t.amount) || 0;
+          if (t.type === 'income') income += amt;
+          else {
+            expense += amt;
+            byCat[t.category || 'Otros'] = (byCat[t.category || 'Otros'] || 0) + amt;
+          }
+        });
+        const netWorth = (Number(data.baseWealth) || 0) + income - expense;
+        return { income, expense, netWorth, byCat };
+      }, [data.transactions, data.baseWealth]);
+
+      // --- NAVEGACIÓN VISIBLE ---
+      const visibleNavItems = useMemo(() => {
+        const order = data.navOrder?.length ? data.navOrder : NAV_ITEMS_DEF.map((n) => n.id);
+        const hidden = new Set(data.hiddenNav || []);
+        return order
+          .map((id) => NAV_ITEMS_DEF.find((n) => n.id === id))
+          .filter((n) => n && (n.id === 'settings' || n.id === 'dashboard' || !hidden.has(n.id)));
+      }, [data.navOrder, data.hiddenNav]);
+
+      // =========================================================================
+      // PANTALLA DE INICIO DE SESIÓN / CREAR CUENTA
+      // =========================================================================
+      if (!session) {
+        return (
+          <div className="min-h-screen bg-[#07050c] text-slate-100 flex items-center justify-center p-4">
+            <div className="w-full max-w-md bg-[#110c1c] border border-purple-900/50 rounded-3xl p-6 sm:p-8 shadow-2xl">
+              <div className="text-center mb-6">
+                <div className="w-14 h-14 mx-auto rounded-2xl bg-purple-600/20 border border-purple-500/40 flex items-center justify-center mb-3">
+                  <FaIcon name="fa-bolt" className="text-2xl text-purple-400" />
+                </div>
+                <h1 className="text-2xl font-bold tracking-tight text-white">FARRES APP</h1>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#191229] mb-6">
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('login'); setAuthError(''); }}
+                  className={`py-2 rounded-lg text-sm font-medium transition ${authMode === 'login' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                >
+                  Iniciar Sesión
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('register'); setAuthError(''); }}
+                  className={`py-2 rounded-lg text-sm font-medium transition ${authMode === 'register' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'}`}
+                >
+                  Crear Cuenta
+                </button>
+              </div>
+
+              <form onSubmit={handleAuthSubmit} className="space-y-4">
+                {authMode === 'register' && (
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1.5">Nombre</label>
+                    <input
+                      type="text"
+                      value={authDisplayName}
+                      onChange={(e) => setAuthDisplayName(e.target.value)}
+                      className="w-full px-4 py-2.5 rounded-xl bg-[#191229] border border-purple-900/50 text-white outline-none focus:border-purple-500"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1.5">Usuario</label>
+                  <div className="relative">
+                    <FaIcon name="fa-user" className="text-slate-500 text-sm absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={authUsername}
+                      onChange={(e) => setAuthUsername(e.target.value)}
+                      autoComplete="username"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#191229] border border-purple-900/50 text-white outline-none focus:border-purple-500"
+                    />
+                  </div>
+                  {authMode === 'register' && usernameTaken && (
+                    <p className="text-xs text-red-400 mt-1.5">Este nombre de usuario ya existe.</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1.5">Contraseña</label>
+                  <div className="relative">
+                    <FaIcon name="fa-lock" className="text-slate-500 text-sm absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type={showPass ? 'text' : 'password'}
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
+                      className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-[#191229] border border-purple-900/50 text-white outline-none focus:border-purple-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      <FaIcon name={showPass ? 'fa-eye-slash' : 'fa-eye'} className="text-sm" />
+                    </button>
+                  </div>
+                </div>
+
+                {authError && (
+                  <div className="text-xs text-red-300 bg-red-500/15 border border-red-500/40 rounded-xl px-3 py-2">
+                    {authError}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authMode === 'register' && usernameTaken}
+                  className="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-semibold transition flex items-center justify-center gap-2"
+                >
+                  <FaIcon name={authMode === 'login' ? 'fa-right-to-bracket' : 'fa-user-plus'} className="text-sm" />
+                  {authMode === 'login' ? 'Entrar' : 'Crear Cuenta'}
+                </button>
+              </form>
+            </div>
+          </div>
+        );
+      }
+
+      // =========================================================================
+      // RENDERIZADO DE SECCIONES
+      // =========================================================================
+      const renderDashboard = () => {
+        const order = data.dashboardOrder?.length ? data.dashboardOrder : DASHBOARD_WIDGETS_DEF.map((w) => w.id);
+        const hidden = new Set(data.hiddenWidgets || []);
+        const activeWidgets = order.filter((id) => !hidden.has(id));
+
+        return (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <h2 className="text-2xl font-bold text-white">Resumen</h2>
+              <span className="text-xs text-slate-400 capitalize">
+                {new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {activeWidgets.map((wid) => {
+                const onDragStart = (_, id) => setDraggedId(id);
+                const onDrop = (_, targetId) => {
+                  if (!draggedId || draggedId === targetId) return;
+                  updateData((prev) => ({
+                    ...prev,
+                    dashboardOrder: reorderList(prev.dashboardOrder || DASHBOARD_WIDGETS_DEF.map((w) => w.id), draggedId, targetId)
+                  }));
+                  setDraggedId(null);
+                };
+                const collapsed = !!data.closedPanels?.[wid];
+
+                if (wid === 'w_habits') {
+                  return (
+                    <PanelCard key={wid} id={wid} title="Hábitos de Hoy" faIcon="fa-circle-check" theme={theme} collapsed={collapsed} onToggleCollapse={() => togglePanelClosed(wid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      <div className="flex items-end justify-between mb-2">
+                        <span className="text-3xl font-bold text-white">{todayHabitsPct}%</span>
+                        <span className="text-xs text-slate-400">{todayHabitsCompleted} de {todayHabits.length} completados</span>
+                      </div>
+                      <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
+                        <div className="h-full rounded-full transition-all" style={{ width: `${todayHabitsPct}%`, backgroundColor: theme.hex }} />
+                      </div>
+                    </PanelCard>
+                  );
+                }
+                if (wid === 'w_fit') {
+                  return (
+                    <PanelCard key={wid} id={wid} title="Entrenamiento de Hoy" faIcon="fa-dumbbell" theme={theme} collapsed={collapsed} onToggleCollapse={() => togglePanelClosed(wid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      {fitStats.todayLog ? (
+                        <div className="text-sm text-emerald-400 font-medium">Completado: {fitStats.todayLog.dayName} ({fmtTime(fitStats.todayLog.duration)})</div>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm text-slate-400">Sesiones esta semana: <strong className="text-white">{fitStats.weekCount}</strong></span>
+                          <button onClick={() => setActiveTab('fit')} className={`text-xs px-3 py-1.5 rounded-lg ${theme.btn}`}>Ir a entrenar</button>
+                        </div>
+                      )}
+                    </PanelCard>
+                  );
+                }
+                if (wid === 'w_diet') {
+                  return (
+                    <PanelCard key={wid} id={wid} title="Dieta e Hidratación" faIcon="fa-utensils" theme={theme} collapsed={collapsed} onToggleCollapse={() => togglePanelClosed(wid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      <div className="grid grid-cols-3 gap-2 text-center">
+                        <div className={`${theme.bgSub} rounded-xl p-2.5`}>
+                          <div className="text-xs text-slate-400">Agua</div>
+                          <div className="text-sm font-bold text-cyan-400">{todayWater * 200} ml</div>
+                        </div>
+                        <div className={`${theme.bgSub} rounded-xl p-2.5`}>
+                          <div className="text-xs text-slate-400">Calorías</div>
+                          <div className="text-sm font-bold text-white">{dietTotals.doneCal}</div>
+                        </div>
+                        <div className={`${theme.bgSub} rounded-xl p-2.5`}>
+                          <div className="text-xs text-slate-400">Proteína</div>
+                          <div className="text-sm font-bold text-white">{dietTotals.donePro} g</div>
+                        </div>
+                      </div>
+                    </PanelCard>
+                  );
+                }
+                if (wid === 'w_agenda') {
+                  const pendingGoals = (data.goals || []).filter((g) => !g.done).length;
+                  return (
+                    <PanelCard key={wid} id={wid} title="Agenda Personal" faIcon="fa-note-sticky" theme={theme} collapsed={collapsed} onToggleCollapse={() => togglePanelClosed(wid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      <div className="flex items-center justify-between text-sm text-slate-300">
+                        <span>Objetivos activos: <strong className="text-white">{pendingGoals}</strong></span>
+                        <span>Notas: <strong className="text-white">{(data.notes || []).length}</strong></span>
+                      </div>
+                    </PanelCard>
+                  );
+                }
+                if (wid === 'w_vices') {
+                  return (
+                    <PanelCard key={wid} id={wid} title="Rachas Sin Vicios" faIcon="fa-ban" theme={theme} collapsed={collapsed} onToggleCollapse={() => togglePanelClosed(wid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      {(data.vices || []).length === 0 ? (
+                        <p className="text-xs text-slate-500">No hay registros todavía.</p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {data.vices.slice(0, 3).map((v) => {
+                            const days = Math.max(0, Math.floor((parseDateKey(todayKey) - parseDateKey(v.startDate)) / 86400000));
+                            return (
+                              <div key={v.id} className="flex justify-between text-sm">
+                                <span className="text-slate-300 truncate">{v.name}</span>
+                                <span className={`font-bold ${theme.text}`}>{days} días</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </PanelCard>
+                  );
+                }
+                if (wid === 'w_finance') {
+                  return (
+                    <PanelCard key={wid} id={wid} title="Patrimonio y Finanzas" faIcon="fa-wallet" theme={theme} collapsed={collapsed} onToggleCollapse={() => togglePanelClosed(wid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      <div className="text-2xl font-bold text-white truncate">{fmtMoney(financeTotals.netWorth)}</div>
+                      <div className="flex justify-between text-xs mt-2">
+                        <span className="text-emerald-400">+{fmtMoney(financeTotals.income)}</span>
+                        <span className="text-red-400">-{fmtMoney(financeTotals.expense)}</span>
+                      </div>
+                    </PanelCard>
+                  );
+                }
+                return null;
+              })}
+            </div>
+          </div>
+        );
+      };
+
+      // --- HÁBITOS ---
+      const renderHabits = () => {
+        const selectedIconObj = HABIT_ICONS.find((i) => i.id === newHabitIcon) || HABIT_ICONS[0];
+
+        const addHabit = (e) => {
+          e.preventDefault();
+          if (!newHabitName.trim()) return;
+          const h = {
+            id: Date.now().toString(),
+            name: newHabitName.trim(),
+            icon: newHabitIcon,
+            color: newHabitColor,
+            daysOfWeek: newHabitDays.length ? newHabitDays : ALL_DAYS,
+            logs: {},
+          };
+          updateData((prev) => ({ ...prev, habits: [...(prev.habits || []), h] }));
+          setNewHabitName('');
+          setShowAddHabit(false);
+          setShowIconPicker(false);
+        };
+
+        const toggleHabitToday = (id) => {
+          updateData((prev) => ({
+            ...prev,
+            habits: (prev.habits || []).map((h) =>
+              h.id === id ? { ...h, logs: { ...(h.logs || {}), [todayKey]: !h.logs?.[todayKey] } } : h
+            ),
+          }));
+        };
+
+        const toggleDayInHabit = (habitId, dayId) => {
+          updateData((prev) => ({
+            ...prev,
+            habits: (prev.habits || []).map((h) => {
+              if (h.id !== habitId) return h;
+              const cur = Array.isArray(h.daysOfWeek) ? h.daysOfWeek : ALL_DAYS;
+              const next = cur.includes(dayId) ? cur.filter((d) => d !== dayId) : [...cur, dayId];
+              return { ...h, daysOfWeek: next.length ? next : [dayId] };
+            }),
+          }));
+        };
+
+        return (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <h2 className="text-2xl font-bold text-white">Hábitos</h2>
+              <div className={`flex p-1 rounded-xl ${theme.bgCard} border ${theme.border}`}>
+                <button onClick={() => setHabitsTab('today')} className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${habitsTab === 'today' ? theme.btn : 'text-slate-400 hover:text-white'}`}>
+                  Hábitos de Hoy
+                </button>
+                <button onClick={() => setHabitsTab('stats')} className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${habitsTab === 'stats' ? theme.btn : 'text-slate-400 hover:text-white'}`}>
+                  Estadísticas y Calendario
+                </button>
+              </div>
+            </div>
+
+            {habitsTab === 'today' ? (
+              <div className="space-y-4">
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddHabit((v) => !v)}
+                    className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 ${theme.btn}`}
+                  >
+                    <FaIcon name={showAddHabit ? 'fa-xmark' : 'fa-plus'} className="text-xs" />
+                    {showAddHabit ? 'Cerrar' : 'Agregar Hábito'}
+                  </button>
+                </div>
+
+                {showAddHabit && (
+                  <form onSubmit={addHabit} className={`${theme.bgCard} border ${theme.border} rounded-2xl p-4 sm:p-5 space-y-4`}>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="text-xs text-slate-400 block mb-1">Nombre del hábito</label>
+                        <input
+                          value={newHabitName}
+                          onChange={(e) => setNewHabitName(e.target.value)}
+                          placeholder="Ej: Tomar agua"
+                          className={`w-full px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`}
+                        />
+                      </div>
+                      <div className="relative">
+                        <label className="text-xs text-slate-400 block mb-1">Ícono</label>
+                        <button
+                          type="button"
+                          onClick={() => setShowIconPicker((v) => !v)}
+                          className={`w-full px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm flex items-center justify-between`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <FaIcon name={selectedIconObj.fa} style={{ color: newHabitColor }} />
+                            {selectedIconObj.label}
+                          </span>
+                          <FaIcon name="fa-chevron-down" className="text-xs text-slate-400" />
+                        </button>
+                        {showIconPicker && (
+                          <div className={`absolute z-30 mt-2 left-0 w-72 sm:w-80 max-h-60 overflow-y-auto p-3 rounded-2xl ${theme.bgCard} border ${theme.border} shadow-2xl grid grid-cols-5 gap-1.5`}>
+                            {HABIT_ICONS.map(({ id, label, fa }) => (
+                              <button
+                                key={id}
+                                type="button"
+                                title={label}
+                                onClick={() => { setNewHabitIcon(id); setShowIconPicker(false); }}
+                                className={`p-2.5 rounded-xl flex items-center justify-center transition ${newHabitIcon === id ? theme.soft : 'hover:bg-white/10 text-slate-300'}`}
+                              >
+                                <FaIcon name={fa} className="text-sm" />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <label className="text-xs text-slate-400 block mb-1">Color</label>
+                        <select
+                          value={newHabitColor}
+                          onChange={(e) => setNewHabitColor(e.target.value)}
+                          className={`w-full px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`}
+                        >
+                          {COLOR_PALETTE.map((c) => (
+                            <option key={c.id} value={c.hex} className="bg-slate-900">{c.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
+                        <span className="text-xs text-slate-400">Días en que realizás este hábito</span>
+                        <div className="flex gap-1.5 text-[11px]">
+                          <button type="button" onClick={() => setNewHabitDays(ALL_DAYS)} className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300">Todos</button>
+                          <button type="button" onClick={() => setNewHabitDays([1, 2, 3, 4, 5])} className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300">Lun a Vie</button>
+                          <button type="button" onClick={() => setNewHabitDays([6, 0])} className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300">Finde</button>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {WEEKDAYS.map((d) => {
+                          const active = newHabitDays.includes(d.id);
+                          return (
+                            <button
+                              key={d.id}
+                              type="button"
+                              onClick={() => setNewHabitDays((prev) => prev.includes(d.id) ? prev.filter((x) => x !== d.id) : [...prev, d.id])}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition ${active ? theme.soft : 'bg-white/5 border-white/10 text-slate-400'}`}
+                            >
+                              {d.short}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button type="submit" className={`px-5 py-2 rounded-xl text-sm font-semibold ${theme.btn}`}>Guardar Hábito</button>
+                    </div>
+                  </form>
+                )}
+
+                <PanelCard
+                  id="h_list"
+                  title={`Lista de Hoy (${todayHabitsCompleted}/${todayHabits.length})`}
+                  faIcon="fa-circle-check"
+                  theme={theme}
+                  collapsed={!!data.closedPanels?.h_list}
+                  onToggleCollapse={() => togglePanelClosed('h_list')}
+                >
+                  {todayHabits.length === 0 ? (
+                    <p className="text-sm text-slate-500 text-center py-8">No tenés hábitos programados para hoy. Tocá "+ Agregar Hábito" para crear uno.</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {todayHabits.map((h) => {
+                        const iconObj = HABIT_ICONS.find((i) => i.id === h.icon) || HABIT_ICONS[0];
+                        const checked = !!h.logs?.[todayKey];
+                        return (
+                          <div key={h.id} className={`${theme.bgSub} border ${theme.border} rounded-xl p-3.5 transition`}>
+                            <div className="flex items-center justify-between gap-3">
+                              <button type="button" onClick={() => toggleHabitToday(h.id)} className="flex items-center gap-3 flex-1 text-left min-w-0">
+                                <div
+                                  className="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition"
+                                  style={{
+                                    borderColor: h.color || theme.hex,
+                                    backgroundColor: checked ? (h.color || theme.hex) : 'transparent',
+                                  }}
+                                >
+                                  {checked && <FaIcon name="fa-check" className="text-xs text-white" />}
+                                </div>
+                                <FaIcon name={iconObj.fa} className="text-base shrink-0 w-5 text-center" style={{ color: h.color || theme.hex }} />
+                                <span className={`font-medium truncate ${checked ? 'line-through text-slate-500' : 'text-white'}`}>{h.name}</span>
+                              </button>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingHabitDaysId(editingHabitDaysId === h.id ? null : h.id)}
+                                  className="text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300"
+                                >
+                                  Días
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => updateData((prev) => ({ ...prev, habits: prev.habits.filter((x) => x.id !== h.id) }))}
+                                  className="p-1.5 rounded-lg text-slate-500 hover:text-red-400"
+                                >
+                                  <FaIcon name="fa-trash" className="text-xs" />
+                                </button>
+                              </div>
+                            </div>
+                            {editingHabitDaysId === h.id && (
+                              <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap gap-1.5">
+                                {WEEKDAYS.map((d) => {
+                                  const active = (h.daysOfWeek || ALL_DAYS).includes(d.id);
+                                  return (
+                                    <button
+                                      key={d.id}
+                                      type="button"
+                                      onClick={() => toggleDayInHabit(h.id, d.id)}
+                                      className={`px-2.5 py-1 rounded-lg text-xs border ${active ? theme.soft : 'bg-white/5 border-white/10 text-slate-500'}`}
+                                    >
+                                      {d.short}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </PanelCard>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <PanelCard id="h_chart" title="Evolución Global (Últimos 14 días)" faIcon="fa-chart-line" theme={theme} collapsed={!!data.closedPanels?.h_chart} onToggleCollapse={() => togglePanelClosed('h_chart')}>
+                  <FunctionLineChart points={habitChartPoints} colorHex={theme.hex} maxVal={100} suffix="%" />
+                </PanelCard>
+                <PanelCard id="h_cal" title="Calendario Mensual" faIcon="fa-calendar-days" theme={theme} collapsed={!!data.closedPanels?.h_cal} onToggleCollapse={() => togglePanelClosed('h_cal')}>
+                  <MonthCalendar
+                    monthDate={habitsCalMonth}
+                    onChangeMonth={setHabitsCalMonth}
+                    theme={theme}
+                    renderDayStatus={(key) => {
+                      const sched = (data.habits || []).filter((h) => isHabitScheduledOn(h, key));
+                      if (!sched.length) return { level: 'none' };
+                      const done = sched.filter((h) => h.logs?.[key]).length;
+                      return {
+                        level: done === sched.length ? 'full' : done > 0 ? 'partial' : 'none',
+                        badge: `${done}/${sched.length}`,
+                        title: `${done} de ${sched.length} hábitos cumplidos`,
+                      };
+                    }}
+                  />
+                </PanelCard>
+              </div>
+            )}
+          </div>
+        );
+      };
+
+      // --- SECCIÓN FIT (3 PESTAÑAS) ---
+      const renderFit = () => {
+        const addFitDay = (e) => {
+          e.preventDefault();
+          if (!newDayName.trim()) return;
+          const d = { id: Date.now().toString(), name: newDayName.trim(), exercises: [] };
+          updateData((prev) => ({ ...prev, fitDays: [...(prev.fitDays || []), d] }));
+          setNewDayName('');
+          setEditDayId(d.id);
+          if (!selectedFitDayId) setSelectedFitDayId(d.id);
+        };
+
+        const addExerciseToDay = (e) => {
+          e.preventDefault();
+          const targetId = editDayId || (data.fitDays || [])[0]?.id;
+          if (!targetId || !newExName.trim()) return;
+          const ex = { id: Date.now().toString(), name: newExName.trim(), sets: Number(newExSets) || 3, rest: Number(newExRest) || 90 };
+          updateData((prev) => ({
+            ...prev,
+            fitDays: (prev.fitDays || []).map((d) => d.id === targetId ? { ...d, exercises: [...(d.exercises || []), ex] } : d)
+          }));
+          setNewExName('');
+        };
+
+        const chosenStatsEx = statsExName || allExerciseNames[0] || '';
+        const exProgressPoints = (data.fitLogs || [])
+          .map((l) => {
+            const found = (l.exercises || []).find((e) => e.name === chosenStatsEx);
+            if (!found) return null;
+            const d = parseDateKey(l.date);
+            return { label: `${d.getDate()}/${d.getMonth() + 1}`, value: found.maxWeight || 0 };
+          })
+          .filter(Boolean);
+
+        return (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <h2 className="text-2xl font-bold text-white">Sección Fit</h2>
+              <div className={`flex p-1 rounded-xl ${theme.bgCard} border ${theme.border} overflow-x-auto`}>
+                {[
+                  { id: 'today', label: 'Entrenamiento de Hoy' },
+                  { id: 'edit', label: 'Editar Días y Ejercicios' },
+                  { id: 'stats', label: 'Estadísticas' },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setFitTab(t.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${fitTab === t.id ? theme.btn : 'text-slate-400 hover:text-white'}`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {fitTab === 'today' && (
+              <div className="space-y-4">
+                {fitFinishedMsg && (
+                  <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold flex items-center justify-between">
+                    <span>{fitFinishedMsg}</span>
+                    <button onClick={() => setFitFinishedMsg('')}><FaIcon name="fa-xmark" /></button>
+                  </div>
+                )}
+
+                {(data.fitDays || []).length === 0 ? (
+                  <div className={`${theme.bgCard} border ${theme.border} rounded-2xl p-8 text-center space-y-3`}>
+                    <FaIcon name="fa-dumbbell" className={`text-4xl ${theme.text}`} />
+                    <p className="text-sm text-slate-400">Todavía no creaste tus días de entrenamiento.</p>
+                    <button onClick={() => setFitTab('edit')} className={`px-4 py-2 rounded-xl text-sm font-semibold ${theme.btn}`}>
+                      Crear mi primer día de rutina
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className={`${theme.bgCard} border ${theme.border} rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3`}>
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <select
+                          value={currentFitDay?.id || ''}
+                          onChange={(e) => setSelectedFitDayId(e.target.value)}
+                          disabled={workoutRunning}
+                          className={`px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`}
+                        >
+                          {data.fitDays.map((d) => <option key={d.id} value={d.id} className="bg-slate-900">{d.name}</option>)}
+                        </select>
+                        {workoutRunning && (
+                          <div className={`px-3.5 py-1.5 rounded-xl border ${theme.soft} font-mono font-bold text-sm flex items-center gap-2`}>
+                            <FaIcon name="fa-clock" className="text-xs" />
+                            {fmtTime(workoutSeconds)}
+                          </div>
+                        )}
+                      </div>
+                      {!workoutRunning ? (
+                        <button onClick={startFitWorkout} className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 ${theme.btn}`}>
+                          <FaIcon name="fa-play" className="text-xs" /> Comenzar Entrenamiento
+                        </button>
+                      ) : (
+                        <button onClick={finishFitWorkout} className="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-2">
+                          <FaIcon name="fa-check" className="text-xs" /> Terminar Entrenamiento
+                        </button>
+                      )}
+                    </div>
+
+                    {restRunning && (
+                      <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 text-amber-300 font-bold">
+                          <FaIcon name="fa-stopwatch" className="text-lg" /> Descanso: <span className="font-mono text-xl">{fmtTime(restSeconds)}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button onClick={() => setRestSeconds((s) => Math.max(0, s - 15))} className="px-2.5 py-1 rounded-lg bg-white/10 text-xs text-white">-15s</button>
+                          <button onClick={() => setRestSeconds((s) => s + 15)} className="px-2.5 py-1 rounded-lg bg-white/10 text-xs text-white">+15s</button>
+                          <button onClick={() => { setRestRunning(false); setRestSeconds(0); }} className="px-3 py-1 rounded-lg bg-amber-600 text-xs font-semibold text-white">Saltar</button>
+                        </div>
+                      </div>
+                    )}
+
+                    {workoutRunning && currentFitDay && (
+                      <div className="space-y-4">
+                        {(currentFitDay.exercises || []).map((ex) => {
+                          const prevLog = getLastExerciseLog(ex.name);
+                          const sets = activeSets[ex.id] || [];
+                          const curMax = Math.max(0, ...sets.map((s) => Number(s.weight) || 0));
+                          const prevMax = prevLog?.maxWeight || 0;
+                          const diff = prevMax > 0 && curMax > 0 ? curMax - prevMax : null;
+
+                          return (
+                            <div key={ex.id} className={`${theme.bgCard} border ${theme.border} rounded-2xl p-4 space-y-3`}>
+                              <div className="flex items-center justify-between flex-wrap gap-2">
+                                <h4 className="font-bold text-white">{ex.name}</h4>
+                                {diff !== null ? (
+                                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-lg ${diff > 0 ? 'bg-emerald-500/20 text-emerald-300' : diff < 0 ? 'bg-red-500/20 text-red-300' : 'bg-white/10 text-slate-300'}`}>
+                                    {diff > 0 ? `+${diff} kg vs sesión anterior` : diff < 0 ? `${diff} kg vs sesión anterior` : 'Mismo peso que la anterior'}
+                                  </span>
+                                ) : prevMax > 0 ? (
+                                  <span className="text-xs text-slate-400">Anterior máx: {prevMax} kg</span>
+                                ) : (
+                                  <span className="text-xs text-slate-500">Primera vez registrado</span>
+                                )}
+                              </div>
+
+                              <div className="grid grid-cols-12 gap-2 text-[11px] text-slate-400 px-1">
+                                <div className="col-span-2">Serie</div>
+                                <div className="col-span-3">Anterior</div>
+                                <div className="col-span-3">Peso (kg)</div>
+                                <div className="col-span-2">Reps</div>
+                                <div className="col-span-2 text-center">OK</div>
+                              </div>
+
+                              {sets.map((s, idx) => {
+                                const prevSet = prevLog?.sets?.[idx];
+                                return (
+                                  <div key={idx} className={`grid grid-cols-12 gap-2 items-center p-1.5 rounded-xl ${s.done ? 'bg-emerald-500/10' : theme.bgSub}`}>
+                                    <div className="col-span-2 text-xs font-bold text-slate-300 pl-2">#{idx + 1}</div>
+                                    <div className="col-span-3 text-xs text-slate-400">
+                                      {prevSet ? `${prevSet.weight}kg × ${prevSet.reps}` : '-'}
+                                    </div>
+                                    <div className="col-span-3">
+                                      <input
+                                        type="number"
+                                        inputMode="decimal"
+                                        value={s.weight}
+                                        onChange={(e) => setActiveSets((prev) => ({
+                                          ...prev,
+                                          [ex.id]: prev[ex.id].map((row, i) => i === idx ? { ...row, weight: e.target.value } : row)
+                                        }))}
+                                        className="w-full px-2 py-1.5 rounded-lg bg-black/30 border border-white/10 text-white text-xs outline-none"
+                                      />
+                                    </div>
+                                    <div className="col-span-2">
+                                      <input
+                                        type="number"
+                                        inputMode="numeric"
+                                        value={s.reps}
+                                        onChange={(e) => setActiveSets((prev) => ({
+                                          ...prev,
+                                          [ex.id]: prev[ex.id].map((row, i) => i === idx ? { ...row, reps: e.target.value } : row)
+                                        }))}
+                                        className="w-full px-2 py-1.5 rounded-lg bg-black/30 border border-white/10 text-white text-xs outline-none"
+                                      />
+                                    </div>
+                                    <div className="col-span-2 flex justify-center">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const nextDone = !s.done;
+                                          setActiveSets((prev) => ({
+                                            ...prev,
+                                            [ex.id]: prev[ex.id].map((row, i) => i === idx ? { ...row, done: nextDone } : row)
+                                          }));
+                                          if (nextDone) {
+                                            setRestSeconds(Number(ex.rest) || 90);
+                                            setRestRunning(true);
+                                          }
+                                        }}
+                                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition ${s.done ? 'bg-emerald-500 text-white' : 'bg-white/10 text-slate-400 hover:text-white'}`}
+                                      >
+                                        <FaIcon name="fa-check" className="text-xs" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {fitTab === 'edit' && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <PanelCard id="f_days" title="Mis Días de Entrenamiento" faIcon="fa-dumbbell" theme={theme} collapsed={!!data.closedPanels?.f_days} onToggleCollapse={() => togglePanelClosed('f_days')}>
+                  <form onSubmit={addFitDay} className="flex gap-2 mb-4">
+                    <input
+                      value={newDayName}
+                      onChange={(e) => setNewDayName(e.target.value)}
+                      placeholder="Ej: Pecho, Hombro y Tríceps"
+                      className={`flex-1 px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`}
+                    />
+                    <button type="submit" className={`px-4 py-2 rounded-xl text-sm font-semibold ${theme.btn}`}>Crear</button>
+                  </form>
+                  <div className="space-y-2">
+                    {(data.fitDays || []).map((d) => (
+                      <div
+                        key={d.id}
+                        onClick={() => setEditDayId(d.id)}
+                        className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between ${editDayId === d.id ? theme.soft : `${theme.bgSub} ${theme.border}`}`}
+                      >
+                        <div>
+                          <div className="font-semibold text-sm text-white">{d.name}</div>
+                          <div className="text-xs text-slate-400">{(d.exercises || []).length} ejercicios</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateData((prev) => ({ ...prev, fitDays: prev.fitDays.filter((x) => x.id !== d.id) }));
+                          }}
+                          className="text-slate-500 hover:text-red-400 p-1"
+                        >
+                          <FaIcon name="fa-trash" className="text-xs" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </PanelCard>
+
+                <PanelCard id="f_exs" title="Ejercicios del Día Seleccionado" faIcon="fa-plus" theme={theme} collapsed={!!data.closedPanels?.f_exs} onToggleCollapse={() => togglePanelClosed('f_exs')}>
+                  {!(editDayId || (data.fitDays || [])[0]) ? (
+                    <p className="text-sm text-slate-500">Creá y seleccioná un día primero.</p>
+                  ) : (
+                    <>
+                      <form onSubmit={addExerciseToDay} className="space-y-2.5 mb-4">
+                        <input
+                          value={newExName}
+                          onChange={(e) => setNewExName(e.target.value)}
+                          placeholder="Nombre del ejercicio (Ej: Press Banca)"
+                          className={`w-full px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`}
+                        />
+                        <div className="grid grid-cols-3 gap-2">
+                          <input type="number" value={newExSets} onChange={(e) => setNewExSets(e.target.value)} placeholder="Series" className={`px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                          <input type="number" value={newExRest} onChange={(e) => setNewExRest(e.target.value)} placeholder="Descanso (s)" className={`px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                          <button type="submit" className={`rounded-xl text-sm font-semibold ${theme.btn}`}>Agregar</button>
+                        </div>
+                      </form>
+                      <div className="space-y-2">
+                        {((data.fitDays || []).find((d) => d.id === (editDayId || data.fitDays[0]?.id))?.exercises || []).map((ex) => (
+                          <div key={ex.id} className={`${theme.bgSub} border ${theme.border} rounded-xl p-3 flex items-center justify-between`}>
+                            <div>
+                              <div className="text-sm font-medium text-white">{ex.name}</div>
+                              <div className="text-xs text-slate-400">{ex.sets} series · {ex.rest}s descanso</div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const tid = editDayId || data.fitDays[0]?.id;
+                                updateData((prev) => ({
+                                  ...prev,
+                                  fitDays: prev.fitDays.map((d) => d.id === tid ? { ...d, exercises: d.exercises.filter((x) => x.id !== ex.id) } : d)
+                                }));
+                              }}
+                              className="text-slate-500 hover:text-red-400"
+                            >
+                              <FaIcon name="fa-trash" className="text-xs" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </PanelCard>
+              </div>
+            )}
+
+            {fitTab === 'stats' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-3">
+                  <div className={`${theme.bgCard} border ${theme.border} rounded-2xl p-4 text-center`}>
+                    <div className="text-xs text-slate-400">Esta Semana</div>
+                    <div className="text-2xl font-bold text-white mt-1">{fitStats.weekCount}</div>
+                  </div>
+                  <div className={`${theme.bgCard} border ${theme.border} rounded-2xl p-4 text-center`}>
+                    <div className="text-xs text-slate-400">Este Mes</div>
+                    <div className="text-2xl font-bold text-white mt-1">{fitStats.monthCount}</div>
+                  </div>
+                  <div className={`${theme.bgCard} border ${theme.border} rounded-2xl p-4 text-center`}>
+                    <div className="text-xs text-slate-400">Totales</div>
+                    <div className="text-2xl font-bold text-white mt-1">{fitStats.totalCount}</div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <PanelCard id="f_cal" title="Calendario de Entrenamientos" faIcon="fa-calendar-days" theme={theme} collapsed={!!data.closedPanels?.f_cal} onToggleCollapse={() => togglePanelClosed('f_cal')}>
+                    <MonthCalendar
+                      monthDate={fitCalMonth}
+                      onChangeMonth={setFitCalMonth}
+                      theme={theme}
+                      renderDayStatus={(key) => {
+                        const log = (data.fitLogs || []).find((l) => l.date === key);
+                        return log
+                          ? { level: 'full', badge: log.dayName.slice(0, 6), title: `${log.dayName} (${fmtTime(log.duration)})` }
+                          : { level: 'none' };
+                      }}
+                    />
+                  </PanelCard>
+
+                  <PanelCard
+                    id="f_prog"
+                    title="Progresión de Pesos"
+                    faIcon="fa-chart-line"
+                    theme={theme}
+                    collapsed={!!data.closedPanels?.f_prog}
+                    onToggleCollapse={() => togglePanelClosed('f_prog')}
+                    rightAction={
+                      allExerciseNames.length > 0 && (
+                        <select
+                          value={chosenStatsEx}
+                          onChange={(e) => setStatsExName(e.target.value)}
+                          className={`px-2 py-1 rounded-lg text-xs ${theme.bgSub} border ${theme.border} text-white`}
+                        >
+                          {allExerciseNames.map((n) => <option key={n} value={n} className="bg-slate-900">{n}</option>)}
+                        </select>
+                      )
+                    }
+                  >
+                    <FunctionLineChart points={exProgressPoints} colorHex={theme.hex} maxVal={20} suffix=" kg" />
+                  </PanelCard>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      };
+
+      // --- DIETA ---
+      const renderDiet = () => {
+        const order = data.sectionOrders?.diet || ['d_water', 'd_macros', 'd_meals'];
+        const addMeal = (e) => {
+          e.preventDefault();
+          if (!mealForm.name.trim()) return;
+          updateData((prev) => ({
+            ...prev,
+            meals: [...(prev.meals || []), { id: Date.now().toString(), ...mealForm, calories: Number(mealForm.calories) || 0, protein: Number(mealForm.protein) || 0 }]
+          }));
+          setMealForm({ name: '', time: '13:00', calories: '', protein: '' });
+          setShowAddMeal(false);
+        };
+
+        const setWater = (delta) => {
+          updateData((prev) => ({
+            ...prev,
+            waterByDate: { ...(prev.waterByDate || {}), [todayKey]: Math.max(0, (prev.waterByDate?.[todayKey] || 0) + delta) }
+          }));
+        };
+
+        const waterPct = Math.min(100, Math.round((todayWater / (data.waterGoal || 10)) * 100));
+
+        return (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <h2 className="text-2xl font-bold text-white">Dieta</h2>
+              <button onClick={() => setShowAddMeal((v) => !v)} className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 ${theme.btn}`}>
+                <FaIcon name={showAddMeal ? 'fa-xmark' : 'fa-plus'} className="text-xs" /> {showAddMeal ? 'Cerrar' : 'Agregar Comida'}
+              </button>
+            </div>
+
+            {showAddMeal && (
+              <form onSubmit={addMeal} className={`${theme.bgCard} border ${theme.border} rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-5 gap-3`}>
+                <input value={mealForm.name} onChange={(e) => setMealForm({ ...mealForm, name: e.target.value })} placeholder="Comida" className={`sm:col-span-2 px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                <input type="time" value={mealForm.time} onChange={(e) => setMealForm({ ...mealForm, time: e.target.value })} className={`px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                <input type="number" value={mealForm.calories} onChange={(e) => setMealForm({ ...mealForm, calories: e.target.value })} placeholder="Kcal" className={`px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                <div className="flex gap-2">
+                  <input type="number" value={mealForm.protein} onChange={(e) => setMealForm({ ...mealForm, protein: e.target.value })} placeholder="Prot (g)" className={`w-full px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                  <button type="submit" className={`px-3 rounded-xl text-sm font-semibold ${theme.btn}`}>+</button>
+                </div>
+              </form>
+            )}
+
+            <div className="space-y-4">
+              {order.map((pid) => {
+                const onDragStart = (_, id) => setDraggedId(id);
+                const onDrop = (_, tid) => handleDropSectionPanel('diet', tid);
+                if (pid === 'd_water') {
+                  return (
+                    <PanelCard key={pid} id={pid} title="Hidratación (Vasos de 200 ml)" faIcon="fa-droplet" theme={theme} collapsed={!!data.closedPanels?.[pid]} onToggleCollapse={() => togglePanelClosed(pid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      <div className="flex flex-wrap items-center gap-6">
+                        <div className="relative w-20 h-28 rounded-b-2xl rounded-t-md border-2 border-cyan-400/70 bg-cyan-950/30 overflow-hidden shrink-0">
+                          <div className="absolute bottom-0 left-0 right-0 bg-cyan-500/70 transition-all duration-500" style={{ height: `${waterPct}%` }} />
+                          <div className="absolute inset-0 flex items-center justify-center font-bold text-white text-sm drop-shadow">{waterPct}%</div>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="text-2xl font-bold text-white">{todayWater} vasos <span className="text-sm font-normal text-cyan-400">({todayWater * 200} ml)</span></div>
+                          <div className="flex items-center gap-2">
+                            <button type="button" onClick={() => setWater(-1)} className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-sm">- 200 ml</button>
+                            <button type="button" onClick={() => setWater(1)} className="px-4 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-sm">+ 200 ml</button>
+                          </div>
+                        </div>
+                      </div>
+                    </PanelCard>
+                  );
+                }
+                if (pid === 'd_macros') {
+                  return (
+                    <PanelCard key={pid} id={pid} title="Calorías y Proteínas" faIcon="fa-apple-whole" theme={theme} collapsed={!!data.closedPanels?.[pid]} onToggleCollapse={() => togglePanelClosed(pid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <div className="flex justify-between text-xs mb-1"><span className="text-slate-400">Calorías</span><span className="text-white font-semibold">{dietTotals.doneCal} / {dietTotals.totalCal} kcal</span></div>
+                          <div className="h-2.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${dietTotals.totalCal ? Math.min(100, (dietTotals.doneCal / dietTotals.totalCal) * 100) : 0}%`, backgroundColor: theme.hex }} /></div>
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-xs mb-1"><span className="text-slate-400">Proteínas</span><span className="text-white font-semibold">{dietTotals.donePro} / {dietTotals.totalPro} g</span></div>
+                          <div className="h-2.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${dietTotals.totalPro ? Math.min(100, (dietTotals.donePro / dietTotals.totalPro) * 100) : 0}%` }} /></div>
+                        </div>
+                      </div>
+                    </PanelCard>
+                  );
+                }
+                if (pid === 'd_meals') {
+                  return (
+                    <PanelCard key={pid} id={pid} title="Plan de Comidas de Hoy" faIcon="fa-utensils" theme={theme} collapsed={!!data.closedPanels?.[pid]} onToggleCollapse={() => togglePanelClosed(pid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      {(data.meals || []).length === 0 ? (
+                        <p className="text-sm text-slate-500 text-center py-6">No agregaste comidas todavía.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {data.meals.map((m) => {
+                            const done = !!todayMealChecks[m.id];
+                            return (
+                              <div key={m.id} className={`${theme.bgSub} border ${theme.border} rounded-xl p-3 flex items-center justify-between gap-3`}>
+                                <button
+                                  type="button"
+                                  onClick={() => updateData((prev) => ({
+                                    ...prev,
+                                    mealChecks: { ...(prev.mealChecks || {}), [todayKey]: { ...(prev.mealChecks?.[todayKey] || {}), [m.id]: !done } }
+                                  }))}
+                                  className="flex items-center gap-3 text-left flex-1 min-w-0"
+                                >
+                                  <div className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${done ? 'bg-emerald-500 border-emerald-500' : 'border-slate-500'}`}>
+                                    {done && <FaIcon name="fa-check" className="text-[11px] text-white" />}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className={`text-sm font-medium truncate ${done ? 'line-through text-slate-500' : 'text-white'}`}>{m.name}</div>
+                                    <div className="text-xs text-slate-400">{m.time} · {m.calories} kcal · {m.protein}g prot</div>
+                                  </div>
+                                </button>
+                                <button onClick={() => updateData((prev) => ({ ...prev, meals: prev.meals.filter((x) => x.id !== m.id) }))} className="text-slate-500 hover:text-red-400">
+                                  <FaIcon name="fa-trash" className="text-xs" />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </PanelCard>
+                  );
+                }
+                return null;
+              })}
+            </div>
+          </div>
+        );
+      };
+
+      // --- AGENDA PERSONAL ---
+      const renderAgenda = () => {
+        const order = data.sectionOrders?.agenda || ['a_goals', 'a_notes'];
+        const addGoal = (e) => {
+          e.preventDefault();
+          if (!goalForm.title.trim()) return;
+          updateData((prev) => ({ ...prev, goals: [...(prev.goals || []), { id: Date.now().toString(), ...goalForm, done: false }] }));
+          setGoalForm({ title: '', category: 'Personal', targetDate: '' });
+          setShowAddGoal(false);
+        };
+
+        const saveNote = (e) => {
+          e.preventDefault();
+          if (!noteForm.title.trim() && !noteForm.content.trim()) return;
+          updateData((prev) => {
+            const list = prev.notes || [];
+            if (noteForm.id) {
+              return { ...prev, notes: list.map((n) => n.id === noteForm.id ? { ...n, title: noteForm.title, content: noteForm.content, color: noteForm.color, updatedAt: Date.now() } : n) };
+            }
+            return { ...prev, notes: [{ id: Date.now().toString(), title: noteForm.title || 'Sin título', content: noteForm.content, color: noteForm.color, pinned: false, updatedAt: Date.now() }, ...list] };
+          });
+          setNoteForm({ id: null, title: '', content: '', color: '#a855f7' });
+          setShowAddNote(false);
+        };
+
+        const filteredNotes = [...(data.notes || [])]
+          .filter((n) => (n.title + ' ' + n.content).toLowerCase().includes(noteSearch.toLowerCase()))
+          .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
+
+        return (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <h2 className="text-2xl font-bold text-white">Agenda Personal</h2>
+              <div className="flex gap-2">
+                <button onClick={() => setShowAddGoal((v) => !v)} className={`px-3.5 py-2 rounded-xl text-xs font-semibold ${theme.soft} border`}>+ Objetivo</button>
+                <button onClick={() => { setNoteForm({ id: null, title: '', content: '', color: theme.hex }); setShowAddNote((v) => !v); }} className={`px-3.5 py-2 rounded-xl text-xs font-semibold ${theme.btn}`}>+ Nueva Nota</button>
+              </div>
+            </div>
+
+            {showAddGoal && (
+              <form onSubmit={addGoal} className={`${theme.bgCard} border ${theme.border} rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-3`}>
+                <input value={goalForm.title} onChange={(e) => setGoalForm({ ...goalForm, title: e.target.value })} placeholder="Objetivo..." className={`sm:col-span-2 px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                <input type="date" value={goalForm.targetDate} onChange={(e) => setGoalForm({ ...goalForm, targetDate: e.target.value })} className={`px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                <button type="submit" className={`rounded-xl text-sm font-semibold ${theme.btn}`}>Guardar</button>
+              </form>
+            )}
+
+            {showAddNote && (
+              <form onSubmit={saveNote} className={`${theme.bgCard} border ${theme.border} rounded-2xl p-4 space-y-3`}>
+                <div className="flex flex-wrap gap-3">
+                  <input value={noteForm.title} onChange={(e) => setNoteForm({ ...noteForm, title: e.target.value })} placeholder="Título de la nota" className={`flex-1 px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm font-semibold outline-none`} />
+                  <select value={noteForm.color} onChange={(e) => setNoteForm({ ...noteForm, color: e.target.value })} className={`px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`}>
+                    {COLOR_PALETTE.map((c) => <option key={c.id} value={c.hex} className="bg-slate-900">{c.name}</option>)}
+                  </select>
+                </div>
+                <textarea rows={4} value={noteForm.content} onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })} placeholder="Escribí tu nota acá..." className={`w-full px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setShowAddNote(false)} className="px-4 py-2 rounded-xl text-xs bg-white/5 text-slate-300">Cancelar</button>
+                  <button type="submit" className={`px-4 py-2 rounded-xl text-xs font-semibold ${theme.btn}`}>Guardar Nota</button>
+                </div>
+              </form>
+            )}
+
+            <div className="space-y-4">
+              {order.map((pid) => {
+                const onDragStart = (_, id) => setDraggedId(id);
+                const onDrop = (_, tid) => handleDropSectionPanel('agenda', tid);
+                if (pid === 'a_goals') {
+                  return (
+                    <PanelCard key={pid} id={pid} title="Mis Objetivos" faIcon="fa-bullseye" theme={theme} collapsed={!!data.closedPanels?.[pid]} onToggleCollapse={() => togglePanelClosed(pid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      {(data.goals || []).length === 0 ? (
+                        <p className="text-sm text-slate-500 text-center py-4">Sin objetivos anotados todavía.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {data.goals.map((g) => (
+                            <div key={g.id} className={`${theme.bgSub} border ${theme.border} rounded-xl p-3 flex items-center justify-between gap-2`}>
+                              <button
+                                type="button"
+                                onClick={() => updateData((prev) => ({ ...prev, goals: prev.goals.map((x) => x.id === g.id ? { ...x, done: !x.done } : x) }))}
+                                className="flex items-center gap-3 text-left flex-1 min-w-0"
+                              >
+                                <div className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${g.done ? 'bg-emerald-500 border-emerald-500' : 'border-slate-500'}`}>
+                                  {g.done && <FaIcon name="fa-check" className="text-[11px] text-white" />}
+                                </div>
+                                <span className={`text-sm truncate ${g.done ? 'line-through text-slate-500' : 'text-white'}`}>{g.title}</span>
+                              </button>
+                              <div className="flex items-center gap-2 shrink-0">
+                                {g.targetDate && <span className="text-[11px] text-slate-400">{g.targetDate}</span>}
+                                <button onClick={() => updateData((prev) => ({ ...prev, goals: prev.goals.filter((x) => x.id !== g.id) }))} className="text-slate-500 hover:text-red-400"><FaIcon name="fa-trash" className="text-xs" /></button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </PanelCard>
+                  );
+                }
+                if (pid === 'a_notes') {
+                  return (
+                    <PanelCard
+                      key={pid}
+                      id={pid}
+                      title="Mis Notas"
+                      faIcon="fa-note-sticky"
+                      theme={theme}
+                      collapsed={!!data.closedPanels?.[pid]}
+                      onToggleCollapse={() => togglePanelClosed(pid)}
+                      onDragStart={onDragStart}
+                      onDrop={onDrop}
+                      rightAction={
+                        <div className="relative hidden sm:block">
+                          <FaIcon name="fa-magnifying-glass" className="text-[11px] text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                          <input value={noteSearch} onChange={(e) => setNoteSearch(e.target.value)} placeholder="Buscar..." className={`pl-7 pr-2.5 py-1 rounded-lg text-xs ${theme.bgSub} border ${theme.border} text-white outline-none`} />
+                        </div>
+                      }
+                    >
+                      {filteredNotes.length === 0 ? (
+                        <p className="text-sm text-slate-500 text-center py-6">No tenés notas creadas todavía.</p>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {filteredNotes.map((n) => (
+                            <div key={n.id} className={`${theme.bgSub} rounded-2xl p-4 border-l-4 border border-white/5 flex flex-col justify-between gap-3`} style={{ borderLeftColor: n.color || theme.hex }}>
+                              <div>
+                                <div className="flex items-start justify-between gap-2 mb-1.5">
+                                  <h4 className="font-semibold text-white text-sm">{n.title}</h4>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <button onClick={() => updateData((prev) => ({ ...prev, notes: prev.notes.map((x) => x.id === n.id ? { ...x, pinned: !x.pinned } : x) }))} className={`p-1 ${n.pinned ? 'text-amber-400' : 'text-slate-500 hover:text-white'}`}><FaIcon name="fa-thumbtack" className="text-xs" /></button>
+                                    <button onClick={() => { setNoteForm({ id: n.id, title: n.title, content: n.content, color: n.color || theme.hex }); setShowAddNote(true); }} className="p-1 text-slate-500 hover:text-white"><FaIcon name="fa-pen" className="text-xs" /></button>
+                                    <button onClick={() => updateData((prev) => ({ ...prev, notes: prev.notes.filter((x) => x.id !== n.id) }))} className="p-1 text-slate-500 hover:text-red-400"><FaIcon name="fa-trash" className="text-xs" /></button>
+                                  </div>
+                                </div>
+                                <p className="text-xs text-slate-300 whitespace-pre-wrap break-words">{n.content}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </PanelCard>
+                  );
+                }
+                return null;
+              })}
+            </div>
+          </div>
+        );
+      };
+
+      // --- MALOS HÁBITOS ---
+      const renderVices = () => {
+        const addVice = (e) => {
+          e.preventDefault();
+          if (!viceForm.name.trim()) return;
+          updateData((prev) => ({ ...prev, vices: [...(prev.vices || []), { id: Date.now().toString(), ...viceForm, dailyCost: Number(viceForm.dailyCost) || 0 }] }));
+          setViceForm({ name: '', startDate: todayKey, dailyCost: '' });
+          setShowAddVice(false);
+        };
+
+        return (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <h2 className="text-2xl font-bold text-white">Malos Hábitos</h2>
+              <button onClick={() => setShowAddVice((v) => !v)} className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 ${theme.btn}`}>
+                <FaIcon name={showAddVice ? 'fa-xmark' : 'fa-plus'} className="text-xs" /> {showAddVice ? 'Cerrar' : 'Agregar'}
+              </button>
+            </div>
+
+            {showAddVice && (
+              <form onSubmit={addVice} className={`${theme.bgCard} border ${theme.border} rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-3`}>
+                <input value={viceForm.name} onChange={(e) => setViceForm({ ...viceForm, name: e.target.value })} placeholder="Mal hábito a dejar" className={`sm:col-span-2 px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                <input type="number" value={viceForm.dailyCost} onChange={(e) => setViceForm({ ...viceForm, dailyCost: e.target.value })} placeholder="Gasto diario ($)" className={`px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                <button type="submit" className={`rounded-xl text-sm font-semibold ${theme.btn}`}>Guardar</button>
+              </form>
+            )}
+
+            <PanelCard id="v_list" title="Contadores Limpios" faIcon="fa-shield-halved" theme={theme} collapsed={!!data.closedPanels?.v_list} onToggleCollapse={() => togglePanelClosed('v_list')}>
+              {(data.vices || []).length === 0 ? (
+                <p className="text-sm text-slate-500 text-center py-6">No agregaste ningún mal hábito todavía.</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {data.vices.map((v) => {
+                    const days = Math.max(0, Math.floor((parseDateKey(todayKey) - parseDateKey(v.startDate)) / 86400000));
+                    const saved = days * (Number(v.dailyCost) || 0);
+                    return (
+                      <div key={v.id} className={`${theme.bgSub} border ${theme.border} rounded-2xl p-4 space-y-3`}>
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-bold text-white">{v.name}</h4>
+                          <button onClick={() => updateData((prev) => ({ ...prev, vices: prev.vices.filter((x) => x.id !== v.id) }))} className="text-slate-500 hover:text-red-400"><FaIcon name="fa-trash" className="text-xs" /></button>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <div><span className={`text-3xl font-bold ${theme.text}`}>{days}</span> <span className="text-xs text-slate-400">días limpio</span></div>
+                          {saved > 0 && <div className="text-xs text-emerald-400 font-semibold">Ahorrado: {fmtMoney(saved)}</div>}
+                        </div>
+                        <button
+                          onClick={() => updateData((prev) => ({ ...prev, vices: prev.vices.map((x) => x.id === v.id ? { ...x, startDate: todayKey } : x) }))}
+                          className="text-xs px-3 py-1.5 rounded-lg bg-white/5 hover:bg-red-500/20 text-slate-400 hover:text-red-300 flex items-center gap-1.5"
+                        >
+                          <FaIcon name="fa-rotate-left" className="text-xs" /> Reiniciar contador
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </PanelCard>
+          </div>
+        );
+      };
+
+      // --- FINANZAS ---
+      const renderFinance = () => {
+        const order = data.sectionOrders?.finance || ['fin_summary', 'fin_categories', 'fin_history'];
+        const addTx = (e) => {
+          e.preventDefault();
+          if (!txForm.amount) return;
+          updateData((prev) => ({
+            ...prev,
+            transactions: [{ id: Date.now().toString(), date: todayKey, ...txForm, amount: Number(txForm.amount) || 0 }, ...(prev.transactions || [])]
+          }));
+          setTxForm({ type: 'expense', amount: '', category: 'Comida', description: '' });
+          setShowAddTx(false);
+        };
+
+        return (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <h2 className="text-2xl font-bold text-white">Finanzas y Patrimonio</h2>
+              <button onClick={() => setShowAddTx((v) => !v)} className={`px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 ${theme.btn}`}>
+                <FaIcon name={showAddTx ? 'fa-xmark' : 'fa-plus'} className="text-xs" /> {showAddTx ? 'Cerrar' : 'Nuevo Movimiento'}
+              </button>
+            </div>
+
+            {showAddTx && (
+              <form onSubmit={addTx} className={`${theme.bgCard} border ${theme.border} rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-5 gap-3`}>
+                <select value={txForm.type} onChange={(e) => setTxForm({ ...txForm, type: e.target.value })} className={`px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`}>
+                  <option value="expense" className="bg-slate-900">Egreso</option>
+                  <option value="income" className="bg-slate-900">Ingreso</option>
+                </select>
+                <input type="number" value={txForm.amount} onChange={(e) => setTxForm({ ...txForm, amount: e.target.value })} placeholder="Monto" className={`px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                <input value={txForm.category} onChange={(e) => setTxForm({ ...txForm, category: e.target.value })} placeholder="Categoría" className={`px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                <input value={txForm.description} onChange={(e) => setTxForm({ ...txForm, description: e.target.value })} placeholder="Descripción" className={`px-3 py-2 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`} />
+                <button type="submit" className={`rounded-xl text-sm font-semibold ${theme.btn}`}>Agregar</button>
+              </form>
+            )}
+
+            <div className="space-y-4">
+              {order.map((pid) => {
+                const onDragStart = (_, id) => setDraggedId(id);
+                const onDrop = (_, tid) => handleDropSectionPanel('finance', tid);
+                if (pid === 'fin_summary') {
+                  return (
+                    <PanelCard key={pid} id={pid} title="Balance General" faIcon="fa-wallet" theme={theme} collapsed={!!data.closedPanels?.[pid]} onToggleCollapse={() => togglePanelClosed(pid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                        <div className={`${theme.bgSub} border ${theme.border} rounded-xl p-4 min-w-0`}>
+                          <div className="text-xs text-slate-400">Patrimonio Actual</div>
+                          <div className="text-xl sm:text-2xl font-bold text-white truncate mt-1" title={fmtMoney(financeTotals.netWorth)}>{fmtMoney(financeTotals.netWorth)}</div>
+                        </div>
+                        <div className={`${theme.bgSub} border ${theme.border} rounded-xl p-4 min-w-0`}>
+                          <div className="text-xs text-slate-400">Ingresos Registrados</div>
+                          <div className="text-xl sm:text-2xl font-bold text-emerald-400 truncate mt-1" title={fmtMoney(financeTotals.income)}>{fmtMoney(financeTotals.income)}</div>
+                        </div>
+                        <div className={`${theme.bgSub} border ${theme.border} rounded-xl p-4 min-w-0`}>
+                          <div className="text-xs text-slate-400">Egresos Registrados</div>
+                          <div className="text-xl sm:text-2xl font-bold text-red-400 truncate mt-1" title={fmtMoney(financeTotals.expense)}>{fmtMoney(financeTotals.expense)}</div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs text-slate-400">Patrimonio base:</span>
+                        <input
+                          type="number"
+                          value={baseWealthInput}
+                          onChange={(e) => setBaseWealthInput(e.target.value)}
+                          className={`w-36 px-3 py-1.5 rounded-lg ${theme.bgSub} border ${theme.border} text-white text-xs outline-none`}
+                        />
+                        <button onClick={() => updateData({ baseWealth: Number(baseWealthInput) || 0 })} className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${theme.btn}`}>Actualizar</button>
+                      </div>
+                    </PanelCard>
+                  );
+                }
+                if (pid === 'fin_categories') {
+                  const entries = Object.entries(financeTotals.byCat).sort((a, b) => b[1] - a[1]);
+                  return (
+                    <PanelCard key={pid} id={pid} title="¿En qué estoy gastando?" faIcon="fa-credit-card" theme={theme} collapsed={!!data.closedPanels?.[pid]} onToggleCollapse={() => togglePanelClosed(pid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      {entries.length === 0 ? (
+                        <p className="text-sm text-slate-500 text-center py-4">Sin egresos registrados.</p>
+                      ) : (
+                        <div className="space-y-3">
+                          {entries.map(([cat, amt]) => {
+                            const pct = financeTotals.expense ? Math.round((amt / financeTotals.expense) * 100) : 0;
+                            return (
+                              <div key={cat}>
+                                <div className="flex justify-between text-xs mb-1">
+                                  <span className="text-slate-200 font-medium">{cat}</span>
+                                  <span className="text-slate-400">{fmtMoney(amt)} ({pct}%)</span>
+                                </div>
+                                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                                  <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: theme.hex }} />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </PanelCard>
+                  );
+                }
+                if (pid === 'fin_history') {
+                  return (
+                    <PanelCard key={pid} id={pid} title="Historial de Movimientos" faIcon="fa-clock" theme={theme} collapsed={!!data.closedPanels?.[pid]} onToggleCollapse={() => togglePanelClosed(pid)} onDragStart={onDragStart} onDrop={onDrop}>
+                      {(data.transactions || []).length === 0 ? (
+                        <p className="text-sm text-slate-500 text-center py-4">No hay movimientos todavía.</p>
+                      ) : (
+                        <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                          {data.transactions.map((t) => (
+                            <div key={t.id} className={`${theme.bgSub} border ${theme.border} rounded-xl p-3 flex items-center justify-between gap-2`}>
+                              <div className="min-w-0">
+                                <div className="text-sm font-medium text-white truncate">{t.description || t.category}</div>
+                                <div className="text-xs text-slate-400">{t.category} · {t.date}</div>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className={`text-sm font-bold ${t.type === 'income' ? 'text-emerald-400' : 'text-red-400'}`}>
+                                  {t.type === 'income' ? '+' : '-'}{fmtMoney(t.amount)}
+                                </span>
+                                <button onClick={() => updateData((prev) => ({ ...prev, transactions: prev.transactions.filter((x) => x.id !== t.id) }))} className="text-slate-500 hover:text-red-400">
+                                  <FaIcon name="fa-trash" className="text-xs" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </PanelCard>
+                  );
+                }
+                return null;
+              })}
+            </div>
+          </div>
+        );
+      };
+
+      // --- CONFIGURACIÓN ---
+      const renderSettings = () => {
+        const hiddenNav = new Set(data.hiddenNav || []);
+        const hiddenWidgets = new Set(data.hiddenWidgets || []);
+        const navOrder = data.navOrder?.length ? data.navOrder : NAV_ITEMS_DEF.map((n) => n.id);
+
+        return (
+          <div className="space-y-5">
+            <h2 className="text-2xl font-bold text-white">Configuración</h2>
+
+            <PanelCard id="s_theme" title="Tema y Colores de la Aplicación" faIcon="fa-wand-magic-sparkles" theme={theme} collapsed={!!data.closedPanels?.s_theme} onToggleCollapse={() => togglePanelClosed('s_theme')}>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="w-6 h-6 rounded-full border border-white/20 shrink-0" style={{ backgroundColor: theme.hex }} />
+                <select
+                  value={data.theme || 'purple'}
+                  onChange={(e) => updateData({ theme: e.target.value })}
+                  className={`flex-1 max-w-sm px-3.5 py-2.5 rounded-xl ${theme.bgSub} border ${theme.border} text-white text-sm outline-none`}
+                >
+                  {Object.entries(THEMES).map(([k, t]) => (
+                    <option key={k} value={k} className="bg-slate-900">{t.name}</option>
+                  ))}
+                </select>
+              </div>
+            </PanelCard>
+
+            <PanelCard id="s_dash" title="Personalizar Resumen" faIcon="fa-table-cells-large" theme={theme} collapsed={!!data.closedPanels?.s_dash} onToggleCollapse={() => togglePanelClosed('s_dash')}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {DASHBOARD_WIDGETS_DEF.map((w) => {
+                  const active = !hiddenWidgets.has(w.id);
+                  return (
+                    <button
+                      key={w.id}
+                      type="button"
+                      onClick={() => updateData((prev) => {
+                        const cur = new Set(prev.hiddenWidgets || []);
+                        if (cur.has(w.id)) cur.delete(w.id); else cur.add(w.id);
+                        return { ...prev, hiddenWidgets: Array.from(cur) };
+                      })}
+                      className={`p-3 rounded-xl border text-left text-sm flex items-center justify-between ${active ? theme.soft : `${theme.bgSub} border-white/10 text-slate-400`}`}
+                    >
+                      <span>{w.label}</span>
+                      <span className="text-xs font-semibold">{active ? 'Visible' : 'Oculto'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </PanelCard>
+
+            <PanelCard id="s_nav" title="Barra Izquierda (Ocultar o Arrastrar para Ordenar)" faIcon="fa-gear" theme={theme} collapsed={!!data.closedPanels?.s_nav} onToggleCollapse={() => togglePanelClosed('s_nav')}>
+              <div className="space-y-2">
+                {navOrder.map((nid) => {
+                  const item = NAV_ITEMS_DEF.find((n) => n.id === nid);
+                  if (!item) return null;
+                  const locked = nid === 'dashboard' || nid === 'settings';
+                  const visible = !hiddenNav.has(nid);
+                  return (
+                    <div
+                      key={nid}
+                      draggable
+                      onDragStart={() => setDraggedId(nid)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (!draggedId || draggedId === nid) return;
+                        updateData((prev) => ({ ...prev, navOrder: reorderList(navOrder, draggedId, nid) }));
+                        setDraggedId(null);
+                      }}
+                      className={`${theme.bgSub} border ${theme.border} rounded-xl p-3 flex items-center justify-between gap-2`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <FaIcon name="fa-grip-vertical" className="text-slate-500 cursor-grab text-xs" />
+                        <FaIcon name={item.fa} className={`text-sm w-4 text-center ${theme.text}`} />
+                        <span className="text-sm text-white">{item.label}</span>
+                      </div>
+                      {!locked ? (
+                        <button
+                          type="button"
+                          onClick={() => updateData((prev) => {
+                            const cur = new Set(prev.hiddenNav || []);
+                            if (cur.has(nid)) cur.delete(nid); else cur.add(nid);
+                            return { ...prev, hiddenNav: Array.from(cur) };
+                          })}
+                          className={`text-xs px-3 py-1 rounded-lg ${visible ? theme.soft : 'bg-white/5 text-slate-500'}`}
+                        >
+                          {visible ? 'En barra' : 'Eliminado'}
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-slate-500">Fijo</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </PanelCard>
+
+            <PanelCard id="s_backup" title="Copia de Seguridad de tus Datos" faIcon="fa-floppy-disk" theme={theme} collapsed={!!data.closedPanels?.s_backup} onToggleCollapse={() => togglePanelClosed('s_backup')}>
+              <div className="flex flex-wrap gap-2.5">
+                <button type="button" onClick={exportBackup} className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 ${theme.btn}`}>
+                  <FaIcon name="fa-download" /> Exportar copia (.json)
+                </button>
+                <button type="button" onClick={() => fileImportRef.current?.click()} className="px-4 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-white flex items-center gap-2">
+                  <FaIcon name="fa-upload" /> Importar copia
+                </button>
+                <input ref={fileImportRef} type="file" accept=".json" onChange={importBackup} className="hidden" />
+              </div>
+            </PanelCard>
+          </div>
+        );
+      };
+
+      // =========================================================================
+      // LAYOUT PRINCIPAL
+      // =========================================================================
+      return (
+        <div className={`min-h-screen ${theme.bgMain} text-slate-100 flex flex-col md:flex-row transition-colors duration-300`}>
+          {statusToast && (
+            <div className="fixed top-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold shadow-xl">
+              {statusToast}
+            </div>
+          )}
+
+          {/* BARRA LATERAL DESKTOP */}
+          <aside className={`hidden md:flex flex-col shrink-0 ${sidebarCollapsed ? 'w-20' : 'w-64'} ${theme.bgCard} border-r ${theme.border} transition-all duration-300 relative`}>
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((v) => !v)}
+              className={`absolute -right-3 top-7 z-20 w-6 h-6 rounded-full ${theme.bgSub} border ${theme.border} flex items-center justify-center text-slate-300 hover:text-white`}
+              title={sidebarCollapsed ? 'Abrir barra' : 'Achicar barra'}
+            >
+              <FaIcon name={sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'} className="text-[10px]" />
+            </button>
+
+            <div className={`p-5 flex items-center gap-3 border-b ${theme.border}`}>
+              <div className={`w-9 h-9 rounded-xl ${theme.soft} border flex items-center justify-center shrink-0`}>
+                <FaIcon name="fa-bolt" className="text-base" />
+              </div>
+              {!sidebarCollapsed && (
+                <div className="min-w-0">
+                  <div className="font-bold tracking-tight text-white truncate">FARRES APP</div>
+                  <div className="text-[11px] text-slate-400 truncate">@{session.username}</div>
+                </div>
+              )}
+            </div>
+
+            <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+              {visibleNavItems.map(({ id, label, fa }) => {
+                const active = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setActiveTab(id)}
+                    title={sidebarCollapsed ? label : undefined}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${
+                      active ? `${theme.soft} border` : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    } ${sidebarCollapsed ? 'justify-center' : ''}`}
+                  >
+                    <FaIcon name={fa} className="text-base w-5 text-center shrink-0" />
+                    {!sidebarCollapsed && <span className="truncate">{label}</span>}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className={`p-3 border-t ${theme.border}`}>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Cerrar Sesión"
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition ${sidebarCollapsed ? 'justify-center' : ''}`}
+              >
+                <FaIcon name="fa-right-from-bracket" className="text-sm w-5 text-center shrink-0" />
+                {!sidebarCollapsed && <span>Cambiar Cuenta</span>}
+              </button>
+            </div>
+          </aside>
+
+          {/* CABECERA MÓVIL */}
+          <header className={`md:hidden flex items-center justify-between px-4 py-3 ${theme.bgCard} border-b ${theme.border}`}>
+            <div className="flex items-center gap-2">
+              <FaIcon name="fa-bolt" className={`text-base ${theme.text}`} />
+              <span className="font-bold text-white">FARRES APP</span>
+            </div>
+            <button onClick={handleLogout} className="text-xs text-slate-400 hover:text-red-400 flex items-center gap-1.5">
+              <FaIcon name="fa-right-from-bracket" /> Salir
+            </button>
+          </header>
+
+          {/* CONTENIDO PRINCIPAL */}
+          <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-6xl w-full mx-auto overflow-x-hidden">
+            {activeTab === 'dashboard' && renderDashboard()}
+            {activeTab === 'habits' && renderHabits()}
+            {activeTab === 'fit' && renderFit()}
+            {activeTab === 'diet' && renderDiet()}
+            {activeTab === 'agenda' && renderAgenda()}
+            {activeTab === 'vices' && renderVices()}
+            {activeTab === 'finance' && renderFinance()}
+            {activeTab === 'settings' && renderSettings()}
+          </main>
+
+          {/* BARRA INFERIOR MÓVIL */}
+          <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-30 ${theme.bgCard} border-t ${theme.border} flex overflow-x-auto px-2 py-1.5 gap-1`}>
+            {visibleNavItems.map(({ id, label, fa }) => {
+              const active = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => setActiveTab(id)}
+                  className={`flex flex-col items-center justify-center px-3 py-1.5 rounded-xl shrink-0 min-w-[64px] ${active ? theme.soft : 'text-slate-400'}`}
+                >
+                  <FaIcon name={fa} className="text-base" />
+                  <span className="text-[10px] mt-1 truncate max-w-[60px]">{label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
