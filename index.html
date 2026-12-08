@@ -3,30 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#09090b" />
+  <meta name="theme-color" content="#0b0b12" id="metaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="FARRES APP" />
-  <meta name="mobile-web-app-capable" content="yes" />
   <title>FARRES APP</title>
 
-  <!-- Favicon e ícono PWA inline SVG (rayo FARRES APP) -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23a855f7'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2309090b'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='url(%23g)' stroke-opacity='0.6' stroke-width='2'/%3E%3Cpath d='M36 10L16 36h14l-2 18 20-26H34l2-18z' fill='url(%23g)'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23a855f7'/%3E%3Cstop offset='100%25' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='%2309090b'/%3E%3Cpath d='M102 28L46 101h39l-6 51 56-73H96l6-51z' fill='url(%23g)'/%3E%3C/svg%3E" />
+  <!-- Metadatos reales de PWA (subir manifest.json, sw.js, icon-192.png e icon-512.png junto a index.html) -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
 
   <style>
     /* =========================================================================
-       VARIABLES DE TEMA DINÁMICO (24 COMBINACIONES DE COLORES)
+       VARIABLES DE TEMA DINÁMICO (24 COMBINACIONES CURADAS)
        ========================================================================= */
     :root {
-      --bg-base: #09090b;
-      --bg-card: #121218;
-      --bg-elev: #1a1a24;
-      --border: #242434;
-      --border-strong: #34344c;
-      --text: #f4f4f6;
-      --text-muted: #a1a1aa;
-      --text-dim: #71717a;
+      --bg: #0b0b12;
+      --card: #13131f;
+      --elev: #1b1b2b;
+      --border: #28283d;
+      --border-strong: rgba(168, 85, 247, 0.34);
+      --text: #f4f4f7;
+      --text-muted: #a1a1b5;
+      --text-dim: #74748c;
       --accent: #8b5cf6;
       --accent-2: #a855f7;
       --accent-soft: rgba(139, 92, 246, 0.16);
@@ -44,7 +45,7 @@
       --radius-lg: 20px;
       --radius-md: 14px;
       --radius-sm: 10px;
-      --nav-h: 68px;
+      --nav-h: 70px;
       --font: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     }
 
@@ -53,17 +54,23 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    /* SCROLL NATURAL DE DOCUMENTO (SIN CONTENEDORES ATRAPADOS NI BLOQUEOS TÁCTILES) */
     html, body {
       margin: 0;
       padding: 0;
-      background: var(--bg-base);
+      width: 100%;
+      min-height: 100%;
+      height: auto;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--bg);
       color: var(--text);
       font-family: var(--font);
       font-size: 15px;
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
-      overscroll-behavior-y: none;
-      overflow-x: hidden;
     }
 
     button, input, textarea, select {
@@ -76,6 +83,7 @@
       border: none;
       background: none;
       padding: 0;
+      touch-action: manipulation;
     }
 
     input[type="number"]::-webkit-inner-spin-button,
@@ -86,23 +94,25 @@
     input[type="number"] { -moz-appearance: textfield; }
 
     /* =========================================================================
-       LAYOUT MOBILE-FIRST (MAX 480PX CENTRADO EN PC)
+       LAYOUT MOBILE-FIRST (SCROLL LIBRE Y CERO TEXTO CORTADO)
        ========================================================================= */
     .app-shell {
-      min-height: 100dvh;
+      width: 100%;
+      min-height: 100%;
       max-width: 480px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       position: relative;
-      background: var(--bg-base);
+      background: var(--bg);
+      touch-action: pan-y;
     }
 
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 30;
-      background: rgba(9, 9, 11, 0.88);
+      z-index: 40;
+      background: rgba(11, 11, 18, 0.9);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
@@ -121,9 +131,9 @@
     }
 
     .brand-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 11px;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
       background: var(--accent-soft);
       border: 1px solid var(--accent-border);
       color: var(--accent-2);
@@ -134,12 +144,27 @@
       box-shadow: 0 0 18px -4px var(--accent-glow);
     }
 
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
     .brand-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       letter-spacing: 0.03em;
       color: #fff;
-      white-space: nowrap;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.2;
+      white-space: normal;
+      word-break: break-word;
     }
 
     .topbar-actions {
@@ -182,7 +207,7 @@
       width: 40px;
       height: 40px;
       border-radius: 12px;
-      background: var(--bg-card);
+      background: var(--card);
       border: 1px solid var(--border);
       color: var(--text-muted);
       display: inline-flex;
@@ -198,50 +223,55 @@
     .icon-btn:disabled { opacity: 0.28; pointer-events: none; }
 
     .main-content {
-      flex: 1;
-      padding: 16px 14px calc(var(--nav-h) + 34px + env(safe-area-inset-bottom));
+      flex: 1 0 auto;
+      padding: 16px 14px calc(104px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       gap: 14px;
+      touch-action: pan-y;
     }
     .main-content.with-rest-bar {
-      padding-bottom: calc(var(--nav-h) + 130px + env(safe-area-inset-bottom));
+      padding-bottom: calc(198px + env(safe-area-inset-bottom));
     }
 
     /* =========================================================================
-       BARRA INFERIOR DINÁMICA (NUNCA RECORTA TEXTO)
+       BARRA INFERIOR FIJA (SIN CORTAR NOMBRES)
        ========================================================================= */
     .bottom-nav {
       position: fixed;
-      left: 50%;
-      transform: translateX(-50%);
       bottom: 0;
-      width: 100%;
-      max-width: 480px;
-      z-index: 40;
-      background: rgba(12, 12, 18, 0.94);
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(13, 13, 21, 0.95);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border-top: 1px solid var(--border);
       padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
+    }
+
+    .bottom-nav-inner {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
       display: flex;
       align-items: stretch;
       gap: 4px;
     }
-    .bottom-nav.compact {
+    .bottom-nav-inner.compact {
       justify-content: space-around;
     }
-    .bottom-nav.scrollable {
+    .bottom-nav-inner.scrollable {
       overflow-x: auto;
       justify-content: flex-start;
       scrollbar-width: none;
-      padding-left: 10px;
-      padding-right: 10px;
+      touch-action: pan-x;
+      padding: 0 4px;
     }
-    .bottom-nav.scrollable::-webkit-scrollbar { display: none; }
+    .bottom-nav-inner.scrollable::-webkit-scrollbar { display: none; }
 
     .nav-item {
-      min-height: 52px;
+      min-height: 54px;
       padding: 6px 8px;
       border-radius: 13px;
       display: flex;
@@ -252,14 +282,14 @@
       color: var(--text-muted);
       transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
     }
-    .bottom-nav.compact .nav-item {
-      flex: 1;
+    .bottom-nav-inner.compact .nav-item {
+      flex: 1 1 0;
       min-width: 0;
       padding: 6px 4px;
     }
-    .bottom-nav.scrollable .nav-item {
+    .bottom-nav-inner.scrollable .nav-item {
       flex: 0 0 auto;
-      min-width: 68px;
+      min-width: 72px;
       padding: 6px 10px;
     }
     .nav-item:active { transform: scale(0.95); }
@@ -270,35 +300,32 @@
     .nav-label {
       font-size: 11px;
       font-weight: 700;
-      line-height: 1.1;
-      white-space: nowrap;
+      line-height: 1.15;
       text-align: center;
+      white-space: normal;
+      word-break: break-word;
     }
 
     /* =========================================================================
-       TARJETAS, TIPOGRAFÍA Y COMPONENTES COMUNES
+       TARJETAS, TIPOGRAFÍA Y COMPONENTES
        ========================================================================= */
     .card {
-      background: var(--bg-card);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      animation: fadeUp 0.18s ease-out;
+      touch-action: pan-y;
     }
 
     .subcard {
-      background: var(--bg-elev);
+      background: var(--elev);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 12px;
-    }
-
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+      touch-action: pan-y;
     }
 
     .section-head {
@@ -315,7 +342,8 @@
       font-weight: 800;
       color: #fff;
       line-height: 1.25;
-      word-wrap: break-word;
+      white-space: normal;
+      word-break: break-word;
     }
 
     .card-title {
@@ -324,18 +352,33 @@
       font-weight: 700;
       color: #fff;
       line-height: 1.3;
-      word-wrap: break-word;
+      white-space: normal;
+      word-break: break-word;
       overflow-wrap: anywhere;
     }
 
-    .muted { color: var(--text-muted); font-size: 13px; }
-    .dim { color: var(--text-dim); font-size: 12px; }
-    .wrap-text { white-space: normal; word-wrap: break-word; overflow-wrap: anywhere; }
+    .muted {
+      color: var(--text-muted);
+      font-size: 13px;
+      white-space: normal;
+      word-break: break-word;
+    }
+    .dim {
+      color: var(--text-dim);
+      font-size: 12px;
+      white-space: normal;
+      word-break: break-word;
+    }
+    .wrap-text {
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
 
     /* Botones */
     .btn {
       min-height: 42px;
-      padding: 0 14px;
+      padding: 8px 14px;
       border-radius: var(--radius-md);
       font-size: 13px;
       font-weight: 700;
@@ -343,8 +386,10 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      text-align: center;
+      white-space: normal;
+      word-break: break-word;
       transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
-      white-space: nowrap;
     }
     .btn:active { transform: scale(0.97); }
     .btn-primary {
@@ -353,7 +398,7 @@
       box-shadow: 0 6px 20px -6px var(--accent-glow);
     }
     .btn-secondary {
-      background: var(--bg-elev);
+      background: var(--elev);
       border: 1px solid var(--border-strong);
       color: var(--text);
     }
@@ -377,7 +422,7 @@
     }
     .btn-sm {
       min-height: 36px;
-      padding: 0 11px;
+      padding: 6px 11px;
       font-size: 12px;
       border-radius: var(--radius-sm);
     }
@@ -400,7 +445,7 @@
       min-height: 44px;
       padding: 10px 13px;
       border-radius: var(--radius-md);
-      background: #0c0c12;
+      background: #0c0c14;
       border: 1px solid var(--border-strong);
       color: #fff;
       font-size: 14px;
@@ -411,7 +456,7 @@
       border-color: var(--accent-2);
     }
     .textarea {
-      min-height: 92px;
+      min-height: 96px;
       resize: vertical;
       line-height: 1.45;
     }
@@ -433,7 +478,7 @@
       justify-content: center;
     }
 
-    /* Grillas */
+    /* Grillas y filas */
     .row { display: flex; align-items: center; gap: 8px; }
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .row-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -449,7 +494,7 @@
       gap: 6px;
       padding: 5px;
       border-radius: 16px;
-      background: var(--bg-card);
+      background: var(--card);
       border: 1px solid var(--border);
     }
     .seg-tab {
@@ -491,6 +536,7 @@
       overflow-x: auto;
       padding-bottom: 2px;
       scrollbar-width: none;
+      touch-action: pan-x;
     }
     .pill-strip::-webkit-scrollbar { display: none; }
 
@@ -499,7 +545,7 @@
       min-height: 36px;
       padding: 0 12px;
       border-radius: 11px;
-      background: var(--bg-card);
+      background: var(--card);
       border: 1px solid var(--border);
       color: var(--text-muted);
       font-size: 13px;
@@ -525,7 +571,8 @@
       font-weight: 700;
       background: rgba(255, 255, 255, 0.07);
       color: var(--text-muted);
-      white-space: nowrap;
+      white-space: normal;
+      word-break: break-word;
     }
     .badge.accent {
       background: var(--accent-soft);
@@ -538,21 +585,22 @@
     .badge.blue { background: var(--blue-soft); color: #93c5fd; }
 
     /* =========================================================================
-       HÁBITOS & REORDENAMIENTO (DRAG + FLECHAS)
+       HÁBITOS & EJERCICIOS (SCROLL LIBRE EN TARJETA, DRAG SOLO EN .drag-handle)
        ========================================================================= */
     .habit-item, .ex-edit-item {
-      background: var(--bg-card);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 12px;
       display: flex;
       align-items: center;
       gap: 10px;
+      touch-action: pan-y;
       transition: border-color 0.15s ease, background 0.15s ease;
     }
-    .ex-edit-item { background: var(--bg-elev); border-radius: 14px; }
+    .ex-edit-item { background: var(--elev); border-radius: 14px; }
     .habit-item.dragging, .ex-edit-item.dragging {
-      opacity: 0.55;
+      opacity: 0.6;
       border-color: var(--accent-2);
       background: var(--accent-soft);
     }
@@ -572,6 +620,7 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      touch-action: pan-y;
       transition: all 0.15s ease;
     }
     .habit-check.done {
@@ -584,13 +633,15 @@
       flex: 1;
       min-width: 0;
       cursor: pointer;
+      touch-action: pan-y;
     }
     .habit-name {
       font-size: 15px;
       font-weight: 700;
       color: #fff;
       line-height: 1.3;
-      word-wrap: break-word;
+      white-space: normal;
+      word-break: break-word;
       overflow-wrap: anywhere;
     }
     .habit-name.done {
@@ -598,21 +649,32 @@
       color: var(--text-dim);
     }
 
+    /* ÚNICO ELEMENTO CON touch-action: none PARA ARRASTRAR SIN BLOQUEAR EL SCROLL */
     .drag-handle {
-      width: 36px;
-      height: 42px;
+      width: 34px;
+      height: 40px;
       border-radius: 10px;
-      background: var(--bg-elev);
+      background: var(--elev);
       border: 1px solid var(--border-strong);
       color: var(--text-muted);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
       cursor: grab;
       flex-shrink: 0;
     }
-    .drag-handle:active { cursor: grabbing; color: #fff; border-color: var(--accent-2); }
+    .drag-handle:active {
+      cursor: grabbing;
+      color: #fff;
+      border-color: var(--accent-2);
+      background: var(--accent-soft);
+    }
 
     .reorder-arrows {
       display: flex;
@@ -624,9 +686,11 @@
       width: 34px;
       height: 28px;
       border-radius: 8px;
-      background: var(--bg-elev);
+      background: var(--elev);
       border: 1px solid var(--border-strong);
       color: #fff;
+      font-size: 14px;
+      font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -641,7 +705,7 @@
     .day-chip {
       min-height: 40px;
       border-radius: 10px;
-      background: #0c0c12;
+      background: #0c0c14;
       border: 1px solid var(--border-strong);
       color: var(--text-muted);
       font-size: 13px;
@@ -672,9 +736,9 @@
     .set-row {
       padding: 6px;
       border-radius: 13px;
-      background: var(--bg-elev);
+      background: var(--elev);
       border: 1px solid var(--border);
-      transition: background 0.15s ease, border-color 0.15s ease;
+      touch-action: pan-y;
     }
     .set-row.done {
       background: var(--green-soft);
@@ -685,7 +749,7 @@
       min-height: 38px;
       padding: 4px 6px;
       border-radius: 9px;
-      background: rgba(9, 9, 11, 0.72);
+      background: rgba(9, 9, 14, 0.78);
       border: 1px solid var(--border-strong);
       color: #fff;
       text-align: center;
@@ -713,19 +777,18 @@
       position: fixed;
       left: 50%;
       transform: translateX(-50%);
-      bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom));
+      bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom));
       width: calc(100% - 24px);
       max-width: 456px;
-      z-index: 38;
-      background: #161425;
+      z-index: 45;
+      background: #171528;
       border: 1px solid var(--accent-border);
       border-radius: 18px;
       padding: 12px 14px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78);
       display: flex;
       flex-direction: column;
       gap: 8px;
-      animation: fadeUp 0.18s ease-out;
     }
     .rest-time {
       font-size: 24px;
@@ -750,7 +813,7 @@
     }
 
     /* =========================================================================
-       SELECTOR DE 24 TEMAS Y SWITCHES DE CONFIGURACIÓN
+       SELECTOR DE 24 TEMAS, SWITCHES Y TARJETA PWA
        ========================================================================= */
     .theme-grid {
       display: grid;
@@ -760,7 +823,7 @@
     .theme-swatch {
       padding: 10px;
       border-radius: 14px;
-      background: var(--bg-elev);
+      background: var(--elev);
       border: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -779,14 +842,15 @@
       height: 28px;
       border-radius: 9px;
       flex-shrink: 0;
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.24);
     }
     .swatch-name {
       font-size: 12px;
       font-weight: 700;
       color: #fff;
       line-height: 1.25;
-      word-wrap: break-word;
+      white-space: normal;
+      word-break: break-word;
     }
 
     .switch {
@@ -816,7 +880,7 @@
     .switch.on .switch-knob { transform: translateX(20px); }
 
     /* =========================================================================
-       MODALES, TOAST, LOGIN, STATS
+       MODALES CON SCROLL PROPIO SEGURO, TOAST, LOGIN, STATS
        ========================================================================= */
     .modal-backdrop {
       position: fixed;
@@ -835,16 +899,17 @@
     .modal-sheet {
       width: 100%;
       max-width: 420px;
-      max-height: 86dvh;
+      max-height: 88dvh;
       overflow-y: auto;
-      background: var(--bg-card);
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--card);
       border: 1px solid var(--border-strong);
       border-radius: 24px;
       padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 16px;
-      animation: fadeUp 0.18s ease-out;
     }
 
     .toast {
@@ -860,7 +925,7 @@
       border-radius: 999px;
       font-size: 13px;
       font-weight: 700;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
       pointer-events: none;
       max-width: calc(100vw - 32px);
       text-align: center;
@@ -876,7 +941,7 @@
     .auth-card {
       width: 100%;
       max-width: 390px;
-      background: var(--bg-card);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 26px;
       padding: 24px;
@@ -885,8 +950,8 @@
       gap: 18px;
     }
     .auth-logo {
-      width: 62px;
-      height: 62px;
+      width: 64px;
+      height: 64px;
       margin: 0 auto;
       border-radius: 18px;
       background: var(--accent-soft);
@@ -908,7 +973,7 @@
     }
 
     .stat-box {
-      background: var(--bg-elev);
+      background: var(--elev);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 12px;
@@ -922,7 +987,8 @@
       font-weight: 800;
       color: #fff;
       line-height: 1.2;
-      word-wrap: break-word;
+      white-space: normal;
+      word-break: break-word;
     }
     .stat-val.green { color: var(--green); }
     .stat-val.red { color: var(--red); }
@@ -930,7 +996,7 @@
     .stat-val.blue { color: var(--blue); }
 
     .note-card {
-      background: var(--bg-card);
+      background: var(--card);
       border: 1px solid var(--border);
       border-left: 4px solid var(--accent-2);
       border-radius: 16px;
@@ -938,10 +1004,11 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      touch-action: pan-y;
     }
 
     .tx-item {
-      background: var(--bg-card);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 15px;
       padding: 12px 14px;
@@ -949,6 +1016,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      touch-action: pan-y;
     }
 
     .hidden { display: none !important; }
@@ -962,69 +1030,279 @@
       'use strict';
 
       // =======================================================================
-      // 1. 24 TEMAS DE COLORES CURADOS
+      // 1. REGISTRO SEGURO DE SERVICE WORKER Y EVENTO DE INSTALACIÓN PWA
+      // =======================================================================
+      let deferredInstallPrompt = null;
+
+      try {
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+          });
+        }
+      } catch (e) {}
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (ui.session && ui.tab === 'settings') render();
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        showToast('¡FARRES APP instalada en tu celu!');
+        if (ui.session && ui.tab === 'settings') render();
+      });
+
+      function isRunningStandalone() {
+        try {
+          return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // =======================================================================
+      // 2. GENERADORES DE ARCHIVOS PWA (manifest.json, sw.js, icon-192, icon-512)
+      // =======================================================================
+      function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      function downloadManifestJson() {
+        const manifest = {
+          name: 'FARRES APP',
+          short_name: 'FARRES APP',
+          description: 'Tu app diaria de hábitos, gimnasio, dieta, agenda y finanzas.',
+          start_url: './',
+          scope: './',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#0b0b12',
+          theme_color: '#0b0b12',
+          icons: [
+            {
+              src: './icon-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any maskable'
+            },
+            {
+              src: './icon-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/manifest+json' });
+        triggerBlobDownload(blob, 'manifest.json');
+        showToast('Descargado: manifest.json');
+      }
+
+      function downloadServiceWorkerJs() {
+        const swCode = `// Service Worker de FARRES APP (Network-First para actualizar siempre al instante)
+const CACHE_NAME = 'farres-app-v2';
+const PRECACHE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE).catch(() => {}))
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+  );
+});
+`;
+        const blob = new Blob([swCode], { type: 'application/javascript' });
+        triggerBlobDownload(blob, 'sw.js');
+        showToast('Descargado: sw.js');
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function downloadAppIconPng(size) {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+
+          // Fondo oscuro sólido compatible con máscara Android (maskable)
+          ctx.fillStyle = '#0b0b12';
+          ctx.fillRect(0, 0, size, size);
+
+          // Brillo radial violeta suave
+          const glow = ctx.createRadialGradient(size * 0.5, size * 0.45, size * 0.05, size * 0.5, size * 0.5, size * 0.52);
+          glow.addColorStop(0, 'rgba(168, 85, 247, 0.48)');
+          glow.addColorStop(0.55, 'rgba(139, 92, 246, 0.16)');
+          glow.addColorStop(1, 'rgba(11, 11, 18, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, size, size);
+
+          // Insignia interior redondeada con degradado violeta
+          const pad = size * 0.16;
+          const box = size - pad * 2;
+          const radius = size * 0.19;
+          const boxGrad = ctx.createLinearGradient(pad, pad, pad + box, pad + box);
+          boxGrad.addColorStop(0, '#7c3aed');
+          boxGrad.addColorStop(1, '#a855f7');
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(139, 92, 246, 0.65)';
+          ctx.shadowBlur = size * 0.09;
+          drawRoundedRect(ctx, pad, pad, box, box, radius);
+          ctx.fillStyle = boxGrad;
+          ctx.fill();
+          ctx.restore();
+
+          // Borde luminoso sutil
+          drawRoundedRect(ctx, pad, pad, box, box, radius);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx.lineWidth = Math.max(2, size * 0.012);
+          ctx.stroke();
+
+          // Rayo blanco central nítido
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+          ctx.shadowBlur = size * 0.03;
+          ctx.beginPath();
+          ctx.moveTo(size * 0.545, size * 0.245);
+          ctx.lineTo(size * 0.315, size * 0.545);
+          ctx.lineTo(size * 0.485, size * 0.545);
+          ctx.lineTo(size * 0.445, size * 0.755);
+          ctx.lineTo(size * 0.685, size * 0.455);
+          ctx.lineTo(size * 0.515, size * 0.455);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          const filename = `icon-${size}.png`;
+          if (canvas.toBlob) {
+            canvas.toBlob((blob) => {
+              if (blob) {
+                triggerBlobDownload(blob, filename);
+                showToast(`Descargado: ${filename}`);
+              }
+            }, 'image/png');
+          } else {
+            const a = document.createElement('a');
+            a.href = canvas.toDataURL('image/png');
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast(`Descargado: ${filename}`);
+          }
+        } catch (err) {
+          showToast('No se pudo generar el ícono');
+        }
+      }
+
+      // =======================================================================
+      // 3. 24 TEMAS DE COLORES CURADOS (ACTUALIZAN CSS + META THEME-COLOR)
       // =======================================================================
       const THEMES = [
-        { id: 'morado-neon', name: 'Morado Neón', accent: '#8b5cf6', accent2: '#a855f7', bg: '#09090b', card: '#121218', elev: '#1a1a24', border: '#242434' },
+        { id: 'violeta-neon', name: 'Violeta Neón', accent: '#8b5cf6', accent2: '#a855f7', bg: '#0b0b12', card: '#13131f', elev: '#1b1b2b', border: '#28283d' },
         { id: 'azul-electrico', name: 'Azul Eléctrico', accent: '#2563eb', accent2: '#3b82f6', bg: '#070a12', card: '#0f1422', elev: '#171f33', border: '#222d47' },
-        { id: 'esmeralda-pro', name: 'Esmeralda Pro', accent: '#059669', accent2: '#10b981', bg: '#060c0a', card: '#0d1714', elev: '#14231e', border: '#1f362e' },
+        { id: 'esmeralda', name: 'Esmeralda', accent: '#059669', accent2: '#10b981', bg: '#060c0a', card: '#0d1714', elev: '#14231e', border: '#1f362e' },
         { id: 'rojo-carmesi', name: 'Rojo Carmesí', accent: '#dc2626', accent2: '#ef4444', bg: '#0c0708', card: '#170f11', elev: '#24161a', border: '#382228' },
         { id: 'ambar-dorado', name: 'Ámbar Dorado', accent: '#d97706', accent2: '#f59e0b', bg: '#0c0a06', card: '#17140d', elev: '#241f14', border: '#38301f' },
         { id: 'cian-cyber', name: 'Cian Cyber', accent: '#0891b2', accent2: '#06b6d4', bg: '#060b0d', card: '#0d161a', elev: '#132229', border: '#1e3540' },
         { id: 'rosa-fucsia', name: 'Rosa Fucsia', accent: '#db2777', accent2: '#ec4899', bg: '#0c070b', card: '#170e15', elev: '#241621', border: '#382233' },
         { id: 'naranja-fuego', name: 'Naranja Fuego', accent: '#ea580c', accent2: '#f97316', bg: '#0d0806', card: '#19110d', elev: '#261a14', border: '#3b281f' },
+        { id: 'menta', name: 'Menta', accent: '#0d9488', accent2: '#2dd4bf', bg: '#060c0b', card: '#0d1817', elev: '#142624', border: '#1f3b38' },
         { id: 'indigo-profundo', name: 'Índigo Profundo', accent: '#4f46e5', accent2: '#6366f1', bg: '#080812', card: '#111124', elev: '#1a1a36', border: '#292952' },
-        { id: 'menta-fresca', name: 'Menta Fresca', accent: '#0d9488', accent2: '#2dd4bf', bg: '#060c0b', card: '#0d1817', elev: '#142624', border: '#1f3b38' },
-        { id: 'violeta-real', name: 'Violeta Real', accent: '#7c3aed', accent2: '#c084fc', bg: '#09070f', card: '#130f1f', elev: '#1e1730', border: '#2f244a' },
-        { id: 'turquesa-oceano', name: 'Turquesa Océano', accent: '#0284c7', accent2: '#38bdf8', bg: '#060a0e', card: '#0d151d', elev: '#14212e', border: '#1f3347' },
-        { id: 'lima-acida', name: 'Lima Ácida', accent: '#65a30d', accent2: '#84cc16', bg: '#080c06', card: '#11180d', elev: '#1a2614', border: '#293b1f', contrast: '#071203' },
-        { id: 'coral-sunset', name: 'Coral Sunset', accent: '#e11d48', accent2: '#fb7185', bg: '#0d0709', card: '#180f12', elev: '#26171c', border: '#3b242c' },
-        { id: 'oro-rosa', name: 'Oro Rosa', accent: '#be185d', accent2: '#f472b6', bg: '#0c080a', card: '#171014', elev: '#24191f', border: '#382730' },
-        { id: 'lavanda-suave', name: 'Lavanda Suave', accent: '#9333ea', accent2: '#d8b4fe', bg: '#0a080e', card: '#14111c', elev: '#1f1a2b', border: '#312942' },
-        { id: 'azul-hielo', name: 'Azul Hielo', accent: '#0ea5e9', accent2: '#7dd3fc', bg: '#070b0f', card: '#0f161f', elev: '#162230', border: '#23354a', contrast: '#04121c' },
-        { id: 'rojo-sangre', name: 'Rojo Sangre', accent: '#991b1b', accent2: '#dc2626', bg: '#0a0505', card: '#140b0b', elev: '#211212', border: '#361d1d' },
-        { id: 'verde-bosque', name: 'Verde Bosque', accent: '#15803d', accent2: '#22c55e', bg: '#060b07', card: '#0e1710', elev: '#162419', border: '#223827' },
-        { id: 'bronce-oscuro', name: 'Bronce Oscuro', accent: '#b45309', accent2: '#fbbf24', bg: '#0b0906', card: '#16120d', elev: '#241d15', border: '#382d20', contrast: '#140c02' },
+        { id: 'lima-toxica', name: 'Lima Tóxica', accent: '#65a30d', accent2: '#84cc16', bg: '#080c06', card: '#11180d', elev: '#1a2614', border: '#293b1f', contrast: '#071203' },
+        { id: 'turquesa', name: 'Turquesa', accent: '#0284c7', accent2: '#38bdf8', bg: '#060a0e', card: '#0d151d', elev: '#14212e', border: '#1f3347' },
+        { id: 'coral', name: 'Coral', accent: '#e11d48', accent2: '#fb7185', bg: '#0d0709', card: '#180f12', elev: '#26171c', border: '#3b242c' },
+        { id: 'lavanda', name: 'Lavanda', accent: '#9333ea', accent2: '#d8b4fe', bg: '#0a080e', card: '#14111c', elev: '#1f1a2b', border: '#312942' },
+        { id: 'acero', name: 'Acero', accent: '#475569', accent2: '#94a3b8', bg: '#080a0d', card: '#11151b', elev: '#1b212b', border: '#2a3342' },
+        { id: 'rubi', name: 'Rubí', accent: '#991b1b', accent2: '#f43f5e', bg: '#0b0507', card: '#160b0f', elev: '#241218', border: '#381d26' },
+        { id: 'zafiro', name: 'Zafiro', accent: '#1d4ed8', accent2: '#60a5fa', bg: '#060913', card: '#0d1326', elev: '#151e3b', border: '#21305c' },
+        { id: 'jade', name: 'Jade', accent: '#15803d', accent2: '#4ade80', bg: '#060b07', card: '#0e1710', elev: '#162419', border: '#223827' },
+        { id: 'cobre', name: 'Cobre', accent: '#b45309', accent2: '#fbbf24', bg: '#0b0906', card: '#16120d', elev: '#241d15', border: '#382d20', contrast: '#140c02' },
+        { id: 'magenta', name: 'Magenta', accent: '#be185d', accent2: '#f472b6', bg: '#0c070a', card: '#170f14', elev: '#24171f', border: '#382431' },
+        { id: 'oceano', name: 'Océano', accent: '#0369a1', accent2: '#22d3ee', bg: '#050b10', card: '#0c1620', elev: '#122232', border: '#1e364f' },
         { id: 'amatista', name: 'Amatista', accent: '#a21caf', accent2: '#e879f9', bg: '#0b070c', card: '#160e18', elev: '#221626', border: '#36233b' },
-        { id: 'magma-oscuro', name: 'Magma Oscuro', accent: '#c2410c', accent2: '#fb923c', bg: '#0c0705', card: '#170f0b', elev: '#261812', border: '#3b251c' },
-        { id: 'plata-minimal', name: 'Plata Minimal', accent: '#71717a', accent2: '#d4d4d8', bg: '#09090b', card: '#131316', elev: '#1d1d22', border: '#2d2d35', contrast: '#09090b' },
-        { id: 'monocromo-blanco', name: 'Monocromo Blanco', accent: '#e4e4e7', accent2: '#ffffff', bg: '#000000', card: '#0d0d0f', elev: '#18181b', border: '#27272a', contrast: '#000000' }
+        { id: 'grafito-blanco', name: 'Grafito Blanco', accent: '#d4d4d8', accent2: '#ffffff', bg: '#070709', card: '#111114', elev: '#1c1c21', border: '#2c2c34', contrast: '#070709' },
+        { id: 'sunset', name: 'Sunset', accent: '#f43f5e', accent2: '#fb923c', bg: '#0e0707', card: '#1a0f0f', elev: '#271717', border: '#3d2424' }
       ];
 
       function hexToRgba(hex, alpha) {
         const clean = hex.replace('#', '');
         const num = parseInt(clean, 16);
-        const r = (num >> 16) & 255;
-        const g = (num >> 8) & 255;
-        const b = num & 255;
-        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
       }
 
       function applyTheme(themeId) {
         const t = THEMES.find((x) => x.id === themeId) || THEMES[0];
         const root = document.documentElement.style;
-        root.setProperty('--bg-base', t.bg);
-        root.setProperty('--bg-card', t.card);
-        root.setProperty('--bg-elev', t.elev);
+        root.setProperty('--bg', t.bg);
+        root.setProperty('--card', t.card);
+        root.setProperty('--elev', t.elev);
         root.setProperty('--border', t.border);
-        root.setProperty('--border-strong', hexToRgba(t.accent2, 0.28));
+        root.setProperty('--border-strong', hexToRgba(t.accent2, 0.3));
         root.setProperty('--accent', t.accent);
         root.setProperty('--accent-2', t.accent2);
         root.setProperty('--accent-soft', hexToRgba(t.accent, 0.17));
         root.setProperty('--accent-border', hexToRgba(t.accent2, 0.45));
         root.setProperty('--accent-glow', hexToRgba(t.accent, 0.5));
         root.setProperty('--accent-contrast', t.contrast || '#ffffff');
+        const meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', t.bg);
       }
 
       // =======================================================================
-      // 2. DEFINICIÓN DE MÓDULOS E ÍCONOS SVG INLINE
+      // 4. MÓDULOS E ÍCONOS SVG INLINE
       // =======================================================================
       const MODULES = [
         { id: 'summary', label: 'Resumen', icon: 'summary' },
         { id: 'habits', label: 'Hábitos', icon: 'habits' },
         { id: 'fitness', label: 'Fitness', icon: 'gym' },
         { id: 'diet', label: 'Dieta', icon: 'diet' },
-        { id: 'badHabits', label: 'Malos Hábitos', shortLabel: 'Malos Háb.', icon: 'shield' },
+        { id: 'badHabits', label: 'Malos Hábitos', icon: 'shield' },
         { id: 'agenda', label: 'Agenda', icon: 'calendar' },
         { id: 'finance', label: 'Finanzas', icon: 'finance' },
         { id: 'settings', label: 'Configuración', shortLabel: 'Ajustes', icon: 'settings' }
@@ -1045,9 +1323,6 @@
         x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
         trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
         edit: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
-        up: '<path d="m18 15-6-6-6 6"/>',
-        down: '<path d="m6 9 6 6 6-6"/>',
-        grip: '<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>',
         sort: '<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/>',
         play: '<polygon points="6 3 20 12 6 21 6 3"/>',
         pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
@@ -1061,7 +1336,8 @@
         bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
         flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
         droplet: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
-        refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'
+        refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+        smartphone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>'
       };
 
       function svg(name, size = 20) {
@@ -1069,7 +1345,7 @@
       }
 
       // =======================================================================
-      // 3. UTILIDADES DE FECHA, FORMATO, AUDIO Y SEGURIDAD
+      // 5. UTILIDADES DE FECHA, FORMATO Y AUDIO
       // =======================================================================
       const WEEKDAYS = [
         { id: 1, short: 'Lun', letter: 'L' },
@@ -1138,7 +1414,7 @@
         return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       }
 
-      // Audio Web API para alerta de descanso
+      // Alerta sonora y vibración al terminar descanso
       let audioCtx = null;
       function unlockAudio() {
         try {
@@ -1173,7 +1449,7 @@
       }
 
       // =======================================================================
-      // 4. PERSISTENCIA EN LOCALSTORAGE Y ESTADO INICIAL
+      // 6. PERSISTENCIA EN LOCALSTORAGE (COMPATIBLE CON DATOS GUARDADOS)
       // =======================================================================
       const ACCOUNTS_KEY = 'farres_v4_accounts';
       const SESSION_KEY = 'farres_v4_session';
@@ -1196,7 +1472,7 @@
 
       function createDefaultUserData() {
         return {
-          theme: 'morado-neon',
+          theme: 'violeta-neon',
           navConfig: {
             summary: true,
             habits: true,
@@ -1236,8 +1512,8 @@
           workoutLogs: [],
           activeWorkout: null,
           diet: {
-            kcalGoal: 2400,
-            proteinGoal: 160,
+            kcalGoal: 2600,
+            proteinGoal: 150,
             waterGoalMl: 3000,
             mealsByDate: {},
             waterByDate: {}
@@ -1249,13 +1525,12 @@
             { id: 't1', title: 'Preparar viandas de la semana', date: dateKey(), time: '20:00', priority: 'media', done: false }
           ],
           notes: [
-            { id: 'n1', title: 'Bienvenido a FARRES APP', content: 'Personalizá tus colores y elegí qué módulos ver en la barra inferior desde Configuración.', pinned: true, updatedAt: Date.now() }
+            { id: 'n1', title: 'Bienvenido a FARRES APP', content: 'Personalizá tus colores, ocultá los módulos que no usás y descargá los archivos de App Real desde Configuración.', pinned: true, updatedAt: Date.now() }
           ],
           transactions: []
         };
       }
 
-      // Estado global de la interfaz
       const ui = {
         session: getSession(),
         data: null,
@@ -1263,39 +1538,31 @@
         authShowPass: false,
         authError: '',
         tab: 'summary',
-        // Hábitos
         habitDayFilter: 'today',
         habitReorderMode: false,
         habitFormOpen: false,
         habitEditId: null,
         habitFormDays: ALL_DAYS.slice(),
-        // Fitness
         gymSubTab: 'train',
         editRoutineId: null,
         routineRenameId: null,
         exEditId: null,
         midExFormOpen: false,
-        // Dieta
         dietDate: dateKey(),
         mealFormOpen: false,
         mealType: 'Almuerzo',
         dietGoalsOpen: false,
-        // Malos Hábitos
         badHabitFormOpen: false,
-        // Agenda
         agendaSubTab: 'tasks',
         taskFormOpen: false,
         noteFormOpen: false,
         noteEditId: null,
         noteSearch: '',
-        // Finanzas
         txFormOpen: false,
         txType: 'expense',
         txCat: 'Comida',
         txFilter: 'all',
-        // Modales y notificaciones
         confirmModal: null,
-        toast: '',
         toastTimer: null,
         restDoneBanner: false,
         lastAlertedRestEnd: null
@@ -1304,7 +1571,7 @@
       function loadUserData() {
         if (!ui.session) {
           ui.data = null;
-          applyTheme('morado-neon');
+          applyTheme('violeta-neon');
           return;
         }
         const accs = getAccounts();
@@ -1321,9 +1588,8 @@
         if (!Array.isArray(ui.data.notes)) ui.data.notes = [];
         if (!Array.isArray(ui.data.transactions)) ui.data.transactions = [];
 
-        applyTheme(ui.data.theme || 'morado-neon');
+        applyTheme(ui.data.theme || 'violeta-neon');
 
-        // Asegurar que la pestaña activa sea válida
         const visibleTabs = MODULES.filter((m) => ui.data.navConfig[m.id]).map((m) => m.id);
         if (!visibleTabs.length) {
           ui.data.navConfig.habits = true;
@@ -1347,7 +1613,6 @@
       }
 
       function showToast(msg) {
-        ui.toast = msg;
         clearTimeout(ui.toastTimer);
         let el = document.getElementById('toast-el');
         if (!el) {
@@ -1358,14 +1623,13 @@
         }
         el.textContent = msg;
         ui.toastTimer = setTimeout(() => {
-          ui.toast = '';
           const cur = document.getElementById('toast-el');
           if (cur) cur.remove();
-        }, 2300);
+        }, 2400);
       }
 
       // =======================================================================
-      // 5. TIMERS PERSISTENTES EN SEGUNDO PLANO (ENTRENAMIENTO, DESCANSO, RACHAS)
+      // 7. TIMERS PERSISTENTES EN SEGUNDO PLANO (BASADOS EN Date.now())
       // =======================================================================
       function getWorkoutElapsedSec() {
         const aw = ui.data && ui.data.activeWorkout;
@@ -1420,7 +1684,6 @@
             restFill.style.width = pct + '%';
           }
         }
-        // Actualizar rachas limpias de Malos Hábitos en vivo
         document.querySelectorAll('[data-bh-clock]').forEach((el) => {
           const ts = Number(el.getAttribute('data-bh-clock')) || Date.now();
           el.textContent = fmtCleanStreak(Date.now() - ts);
@@ -1435,7 +1698,7 @@
       window.addEventListener('pageshow', tickTimers);
 
       // =======================================================================
-      // 6. UTILIDADES DE HÁBITOS, GYM Y DRAG & DROP TÁCTIL
+      // 8. HÁBITOS, GYM Y DRAG & DROP EXCLUSIVO EN .drag-handle (NO BLOQUEA SCROLL)
       // =======================================================================
       function isHabitOnDow(h, dow) {
         const days = Array.isArray(h.days) && h.days.length ? h.days : ALL_DAYS;
@@ -1475,21 +1738,22 @@
 
       let dragCtx = null;
 
-      function initPointerDrag(handleEl, type, itemId) {
+      function initHandleDrag(handleEl, type, itemId) {
         handleEl.addEventListener('pointerdown', (e) => {
+          // Solo bloqueamos comportamiento por defecto si el toque arranca explícitamente en .drag-handle
           e.preventDefault();
           unlockAudio();
           const rowEl = handleEl.closest('[data-drag-id]');
           if (!rowEl) return;
           rowEl.classList.add('dragging');
           dragCtx = { type, sourceId: itemId, targetId: itemId, rowEl };
-          window.addEventListener('pointermove', onPointerMove, { passive: false });
-          window.addEventListener('pointerup', onPointerUp);
-          window.addEventListener('pointercancel', onPointerUp);
+          window.addEventListener('pointermove', onHandleMove, { passive: false });
+          window.addEventListener('pointerup', onHandleEnd);
+          window.addEventListener('pointercancel', onHandleEnd);
         });
       }
 
-      function onPointerMove(e) {
+      function onHandleMove(e) {
         if (!dragCtx) return;
         e.preventDefault();
         const elBelow = document.elementFromPoint(e.clientX, e.clientY);
@@ -1504,13 +1768,13 @@
         }
       }
 
-      function onPointerUp() {
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerup', onPointerUp);
-        window.removeEventListener('pointercancel', onPointerUp);
+      function onHandleEnd() {
+        window.removeEventListener('pointermove', onHandleMove);
+        window.removeEventListener('pointerup', onHandleEnd);
+        window.removeEventListener('pointercancel', onHandleEnd);
         if (!dragCtx) return;
-        const { type, sourceId, targetId } = dragCtx;
-        dragCtx.rowEl.classList.remove('dragging');
+        const { type, sourceId, targetId, rowEl } = dragCtx;
+        rowEl.classList.remove('dragging');
         document.querySelectorAll('.drag-over').forEach((n) => n.classList.remove('drag-over'));
         dragCtx = null;
         if (sourceId && targetId && sourceId !== targetId) {
@@ -1553,7 +1817,7 @@
       }
 
       // =======================================================================
-      // 7. VISTAS DE CADA MÓDULO
+      // 9. VISTAS DE TODOS LOS MÓDULOS
       // =======================================================================
       function renderAuth() {
         const isReg = ui.authMode === 'register';
@@ -1563,7 +1827,7 @@
               <div style="text-align:center; display:flex; flex-direction:column; gap:8px;">
                 <div class="auth-logo">${svg('zap', 32)}</div>
                 <h1 class="section-title" style="font-size:24px;">FARRES APP</h1>
-                <div class="muted">Tu centro diario de hábitos, fitness, dieta y finanzas</div>
+                <div class="muted">Hábitos, gimnasio, dieta, agenda y finanzas en tu celu</div>
               </div>
 
               <div class="seg-tabs">
@@ -1616,6 +1880,7 @@
         const kcal = meals.reduce((a, m) => a + (Number(m.kcal) || 0), 0);
         const prot = meals.reduce((a, m) => a + (Number(m.protein) || 0), 0);
         const water = (ui.data.diet.waterByDate && ui.data.diet.waterByDate[today]) || 0;
+        const kcalPct = Math.min(100, Math.round((kcal / Math.max(1, ui.data.diet.kcalGoal)) * 100));
 
         const pendingTasks = ui.data.tasks.filter((t) => !t.done).length;
 
@@ -1633,7 +1898,7 @@
               <div class="muted" style="text-transform:capitalize; margin-top:2px;">${esc(dateLabel)}</div>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" data-action="go-tab" data-tab="settings">
-              ${svg('settings', 15)} Personalizar
+              ${svg('settings', 15)} Ajustes
             </button>
           </div>
 
@@ -1654,7 +1919,7 @@
           ${cfg.fitness ? `
             <div class="card">
               <div class="row-between">
-                <h3 class="card-title">Sección Fitness</h3>
+                <h3 class="card-title">Gimnasio</h3>
                 <button type="button" class="btn btn-soft btn-sm" data-action="go-tab" data-tab="fitness">Entrenar</button>
               </div>
               ${aw ? `
@@ -1666,7 +1931,7 @@
                   <button type="button" class="btn btn-primary btn-sm" data-action="go-tab" data-tab="fitness">Seguir</button>
                 </div>
               ` : `
-                <div class="muted wrap-text">
+                <div class="muted">
                   ${lastLog ? `Último entreno: <strong style="color:#fff">${esc(lastLog.routineName)}</strong> (${esc(lastLog.date)})` : 'Sin entrenamientos registrados todavía.'}
                 </div>
               `}
@@ -1676,7 +1941,7 @@
           ${cfg.diet ? `
             <div class="card">
               <div class="row-between">
-                <h3 class="card-title">Dieta e Hidratación</h3>
+                <h3 class="card-title">Dieta de Hoy</h3>
                 <button type="button" class="btn btn-soft btn-sm" data-action="go-tab" data-tab="diet">Abrir</button>
               </div>
               <div class="grid-3">
@@ -1693,13 +1958,14 @@
                   <span class="stat-val blue" style="font-size:15px;">${(water / 1000).toFixed(1)}L</span>
                 </div>
               </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${kcalPct}%"></div></div>
             </div>
           ` : ''}
 
           ${cfg.badHabits && ui.data.badHabits.length ? `
             <div class="card">
               <div class="row-between">
-                <h3 class="card-title">Malos Hábitos</h3>
+                <h3 class="card-title">Racha Limpia</h3>
                 <button type="button" class="btn btn-soft btn-sm" data-action="go-tab" data-tab="badHabits">Ver</button>
               </div>
               ${ui.data.badHabits.slice(0, 2).map((bh) => `
@@ -1765,7 +2031,7 @@
               <h3 class="card-title">${editing ? 'Editar Hábito' : 'Nuevo Hábito'}</h3>
               <div class="grid-2" style="grid-template-columns: 76px minmax(0, 1fr);">
                 <div class="field">
-                  <label>Ícono</label>
+                  <label>Emoji</label>
                   <input class="input" name="emoji" value="${esc(editing ? (editing.emoji || '⚡') : '⚡')}" style="text-align:center; font-size:18px;" maxlength="4" />
                 </div>
                 <div class="field">
@@ -1809,7 +2075,7 @@
 
           ${ui.habitReorderMode ? `
             <div class="subcard" style="border-color:var(--accent-border); background:var(--accent-soft); font-size:13px; color:#fff;">
-              Arrastrá desde la manija o usá las flechas <strong>↑ / ↓</strong> para mover cualquier hábito de lugar.
+              Usá las flechas <strong>↑ / ↓</strong> o arrastrá solo desde el ícono <strong>⠿</strong> para reordenar sin trabar el scroll.
             </div>
           ` : ''}
 
@@ -1824,7 +2090,7 @@
             return `
               <div class="habit-item" data-drag-type="habit" data-drag-id="${esc(h.id)}">
                 ${ui.habitReorderMode ? `
-                  <div class="drag-handle" data-drag-handle="habit" data-id="${esc(h.id)}" aria-label="Arrastrar">${svg('grip', 18)}</div>
+                  <button type="button" class="drag-handle" data-drag-handle="habit" data-id="${esc(h.id)}" aria-label="Arrastrar hábito">⠿</button>
                 ` : `
                   <button type="button" class="habit-check ${done ? 'done' : ''}" data-action="toggle-habit" data-id="${esc(h.id)}" aria-label="Completar hábito">
                     ${svg('check', 20)}
@@ -1843,8 +2109,8 @@
 
                 ${ui.habitReorderMode ? `
                   <div class="reorder-arrows">
-                    <button type="button" class="arrow-btn" data-action="move-habit" data-id="${esc(h.id)}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Subir">${svg('up', 15)}</button>
-                    <button type="button" class="arrow-btn" data-action="move-habit" data-id="${esc(h.id)}" data-dir="1" ${idx === filtered.length - 1 ? 'disabled' : ''} aria-label="Bajar">${svg('down', 15)}</button>
+                    <button type="button" class="arrow-btn" data-action="move-habit" data-id="${esc(h.id)}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Subir hábito">↑</button>
+                    <button type="button" class="arrow-btn" data-action="move-habit" data-id="${esc(h.id)}" data-dir="1" ${idx === filtered.length - 1 ? 'disabled' : ''} aria-label="Bajar hábito">↓</button>
                   </div>
                 ` : `
                   <div class="row" style="gap:6px;">
@@ -1858,7 +2124,7 @@
         `;
       }
 
-      // --- 3. SECCIÓN FITNESS / GIMNASIO ---
+      // --- 3. FITNESS (GIMNASIO) ---
       function renderFitness() {
         const aw = ui.data.activeWorkout;
         const routines = ui.data.routines;
@@ -1868,7 +2134,7 @@
 
         return `
           <div class="section-head">
-            <h2 class="section-title">Sección Fitness</h2>
+            <h2 class="section-title">Fitness</h2>
             ${aw ? `
               <div class="live-pill">
                 <span class="live-dot ${aw.isPaused ? 'paused' : ''}"></span>
@@ -1901,7 +2167,7 @@
           return `
             <div class="card">
               <h3 class="card-title">Iniciar Entrenamiento</h3>
-              <div class="muted">El cronómetro y el descanso siguen contando exactos aunque apagues la pantalla o cambies de pestaña.</div>
+              <div class="muted">Tanto el cronómetro como el descanso siguen contando exactos con la pantalla apagada o en otra app.</div>
               ${routines.length === 0 ? `
                 <div class="subcard" style="text-align:center;">
                   <div class="muted" style="margin-bottom:10px;">Todavía no creaste rutinas.</div>
@@ -1949,7 +2215,7 @@
 
           <div class="card" style="gap:10px;">
             <div class="row-between">
-              <div class="row">${svg('timer', 17)} <h3 class="card-title">Temporizador de descanso</h3></div>
+              <div class="row">${svg('timer', 17)} <h3 class="card-title">Descanso</h3></div>
               <button type="button" class="btn btn-sm ${ui.data.autoRestOnCheck ? 'btn-soft' : 'btn-secondary'}" data-action="toggle-auto-rest">
                 Auto: ${ui.data.autoRestOnCheck ? 'Sí' : 'No'}
               </button>
@@ -1960,7 +2226,7 @@
               `).join('')}
             </div>
             <form id="custom-rest-form" class="row">
-              <input class="input" type="number" inputmode="numeric" name="sec" placeholder="Segundos personalizados (ej: 75)" style="min-height:38px; flex:1;" />
+              <input class="input" type="number" inputmode="numeric" name="sec" placeholder="Segundos (ej: 75)" style="min-height:38px; flex:1;" />
               <button type="submit" class="btn btn-soft btn-sm">Iniciar</button>
             </form>
           </div>
@@ -2000,15 +2266,13 @@
                   ${sets.map((s, sIdx) => {
                     const pSet = prev && prev.sets && prev.sets[sIdx];
                     const prevTxt = (pSet && (pSet.weight || pSet.reps)) ? `${pSet.weight}×${pSet.reps}` : '—';
-                    const repsNum = Number(s.reps);
-                    const hitTarget = s.done && repsNum > 0 && ex.minReps && repsNum >= Number(ex.minReps);
                     return `
                       <div class="set-row ${s.done ? 'done' : ''}">
                         <div style="text-align:center; font-weight:700; font-size:13px;">${sIdx + 1}</div>
                         <div style="text-align:center; font-size:11px; color:var(--text-muted);">${esc(prevTxt)}</div>
                         <input class="set-input" type="number" inputmode="decimal" placeholder="${esc(ex.weight || 'kg')}" value="${esc(s.weight)}" data-set-field="weight" data-ex="${esc(ex.id)}" data-idx="${sIdx}" />
                         <input class="set-input" type="number" inputmode="numeric" placeholder="${esc(repPh)}" value="${esc(s.reps)}" data-set-field="reps" data-ex="${esc(ex.id)}" data-idx="${sIdx}" />
-                        <button type="button" class="set-check ${s.done ? 'done' : ''}" data-action="toggle-set" data-ex="${esc(ex.id)}" data-idx="${sIdx}" data-rest="${ex.rest || 90}" title="${hitTarget ? 'Meta cumplida' : 'Marcar serie'}" aria-label="Marcar serie">
+                        <button type="button" class="set-check ${s.done ? 'done' : ''}" data-action="toggle-set" data-ex="${esc(ex.id)}" data-idx="${sIdx}" data-rest="${ex.rest || 90}" aria-label="Marcar serie">
                           ${svg('check', 18)}
                         </button>
                       </div>
@@ -2053,7 +2317,7 @@
           <div class="card">
             <h3 class="card-title">Mis Rutinas</h3>
             <form id="routine-create-form" class="row">
-              <input class="input" name="name" placeholder="Ej: Push, Pull, Pierna..." required style="flex:1;" />
+              <input class="input" name="name" placeholder="Ej: Torso, Pierna, Push..." required style="flex:1;" />
               <button type="submit" class="btn btn-primary">Crear</button>
             </form>
             ${routines.length ? `
@@ -2093,7 +2357,7 @@
                   <strong style="font-size:13px;">${editingEx ? 'Editar ejercicio' : 'Agregar ejercicio'}</strong>
                   ${editingEx ? `<button type="button" class="dim" data-action="cancel-ex-edit">Cancelar</button>` : ''}
                 </div>
-                <input class="input" name="name" value="${esc(editingEx ? editingEx.name : '')}" placeholder="Ej: Press de banca" required />
+                <input class="input" name="name" value="${esc(editingEx ? editingEx.name : '')}" placeholder="Ej: Press inclinado" required />
                 <div class="grid-2">
                   <div class="field">
                     <label>Series</label>
@@ -2122,13 +2386,13 @@
               ${editRoutine.exercises.length === 0 ? `
                 <div class="muted" style="text-align:center; padding:12px 0;">Todavía no hay ejercicios en esta rutina.</div>
               ` : `
-                <div class="dim">Arrastrá desde la manija o usá ↑ / ↓ para cambiar el orden de los ejercicios.</div>
+                <div class="dim">Usá ↑ / ↓ o arrastrá solo desde <strong>⠿</strong> para cambiar el orden.</div>
                 <div style="display:flex; flex-direction:column; gap:8px;">
                   ${editRoutine.exercises.map((ex, idx) => {
                     const range = fmtRepRange(ex);
                     return `
                       <div class="ex-edit-item" data-drag-type="exercise" data-drag-id="${esc(ex.id)}">
-                        <div class="drag-handle" data-drag-handle="exercise" data-id="${esc(ex.id)}" aria-label="Arrastrar">${svg('grip', 17)}</div>
+                        <button type="button" class="drag-handle" data-drag-handle="exercise" data-id="${esc(ex.id)}" aria-label="Arrastrar ejercicio">⠿</button>
                         <div style="flex:1; min-width:0;">
                           <div class="card-title" style="font-size:14px;">${idx + 1}. ${esc(ex.name)}</div>
                           <div class="row-wrap" style="margin-top:5px; gap:5px;">
@@ -2139,8 +2403,8 @@
                           </div>
                         </div>
                         <div class="reorder-arrows">
-                          <button type="button" class="arrow-btn" data-action="move-ex" data-id="${esc(ex.id)}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Subir">${svg('up', 14)}</button>
-                          <button type="button" class="arrow-btn" data-action="move-ex" data-id="${esc(ex.id)}" data-dir="1" ${idx === editRoutine.exercises.length - 1 ? 'disabled' : ''} aria-label="Bajar">${svg('down', 14)}</button>
+                          <button type="button" class="arrow-btn" data-action="move-ex" data-id="${esc(ex.id)}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} aria-label="Subir ejercicio">↑</button>
+                          <button type="button" class="arrow-btn" data-action="move-ex" data-id="${esc(ex.id)}" data-dir="1" ${idx === editRoutine.exercises.length - 1 ? 'disabled' : ''} aria-label="Bajar ejercicio">↓</button>
                         </div>
                         <div style="display:flex; flex-direction:column; gap:4px;">
                           <button type="button" class="arrow-btn" data-action="edit-ex" data-id="${esc(ex.id)}" aria-label="Editar">${svg('edit', 13)}</button>
@@ -2235,11 +2499,11 @@
               </div>
               <div class="field">
                 <label>Nombre de la comida</label>
-                <input class="input" name="name" placeholder="Ej: Pollo con arroz" required />
+                <input class="input" name="name" placeholder="Ej: 4 huevos + tostadas con pasta de maní" required />
               </div>
               <div class="grid-2">
-                <div class="field"><label>Calorías (kcal)</label><input class="input" type="number" inputmode="numeric" name="kcal" placeholder="450" required /></div>
-                <div class="field"><label>Proteína (g)</label><input class="input" type="number" inputmode="numeric" name="protein" placeholder="38" /></div>
+                <div class="field"><label>Calorías (kcal)</label><input class="input" type="number" inputmode="numeric" name="kcal" placeholder="550" required /></div>
+                <div class="field"><label>Proteína (g)</label><input class="input" type="number" inputmode="numeric" name="protein" placeholder="36" /></div>
               </div>
               <button type="submit" class="btn btn-primary btn-block">Guardar Comida</button>
             </form>
@@ -2310,7 +2574,7 @@
               <h3 class="card-title">Nuevo Mal Hábito a Superar</h3>
               <div class="field">
                 <label>¿Qué querés dejar?</label>
-                <input class="input" name="name" placeholder="Ej: Sin azúcar, sin redes de noche..." required />
+                <input class="input" name="name" placeholder="Ej: Sin azúcar, sin scrollear de noche..." required />
               </div>
               <button type="submit" class="btn btn-primary btn-block">Comenzar Racha Limpia</button>
             </form>
@@ -2336,7 +2600,7 @@
                     <div class="stat-val green" style="font-variant-numeric:tabular-nums;" data-bh-clock="${bh.startTimestamp}">${fmtCleanStreak(currentMs)}</div>
                   </div>
                   <button type="button" class="btn btn-danger-soft btn-sm" data-action="reset-bh" data-id="${esc(bh.id)}">
-                    ${svg('refresh', 14)} Reiniciar racha
+                    ${svg('refresh', 14)} Reiniciar
                   </button>
                 </div>
               </div>
@@ -2419,9 +2683,7 @@
 
       function renderNotesSub() {
         const editing = ui.noteEditId ? ui.data.notes.find((n) => n.id === ui.noteEditId) : null;
-        const q = ui.noteSearch.trim().toLowerCase();
         const list = ui.data.notes
-          .filter((n) => !q || `${n.title} ${n.content}`.toLowerCase().includes(q))
           .slice()
           .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (b.updatedAt || 0) - (a.updatedAt || 0));
 
@@ -2437,21 +2699,28 @@
 
           <input class="input" id="note-search-input" value="${esc(ui.noteSearch)}" placeholder="Buscar en mis notas..." />
 
-          ${list.length === 0 ? `
-            <div class="card" style="text-align:center; padding:26px 16px;"><div class="muted">No hay notas para mostrar.</div></div>
-          ` : list.map((n) => `
-            <div class="note-card">
-              <div class="row-between" style="align-items:flex-start;">
-                <h3 class="card-title">${esc(n.title || 'Sin título')}</h3>
-                <div class="row" style="gap:6px;">
-                  <button type="button" class="icon-btn" style="width:34px; height:34px; ${n.pinned ? 'color:var(--amber); border-color:rgba(245,158,11,0.5);' : ''}" data-action="pin-note" data-id="${esc(n.id)}" aria-label="Fijar">${svg('pin', 14)}</button>
-                  <button type="button" class="icon-btn" style="width:34px; height:34px;" data-action="edit-note" data-id="${esc(n.id)}" aria-label="Editar">${svg('edit', 14)}</button>
-                  <button type="button" class="icon-btn danger" style="width:34px; height:34px;" data-action="delete-note" data-id="${esc(n.id)}" aria-label="Eliminar">${svg('trash', 14)}</button>
+          <div id="notes-list" style="display:flex; flex-direction:column; gap:12px;">
+            ${list.length === 0 ? `
+              <div class="card" style="text-align:center; padding:26px 16px;"><div class="muted">No hay notas para mostrar.</div></div>
+            ` : list.map((n) => {
+              const q = ui.noteSearch.trim().toLowerCase();
+              const hay = `${n.title || ''} ${n.content || ''}`.toLowerCase();
+              const hide = q && !hay.includes(q);
+              return `
+                <div class="note-card ${hide ? 'hidden' : ''}" data-note-search="${esc(hay)}">
+                  <div class="row-between" style="align-items:flex-start;">
+                    <h3 class="card-title">${esc(n.title || 'Sin título')}</h3>
+                    <div class="row" style="gap:6px;">
+                      <button type="button" class="icon-btn" style="width:34px; height:34px; ${n.pinned ? 'color:var(--amber); border-color:rgba(245,158,11,0.5);' : ''}" data-action="pin-note" data-id="${esc(n.id)}" aria-label="Fijar">${svg('pin', 14)}</button>
+                      <button type="button" class="icon-btn" style="width:34px; height:34px;" data-action="edit-note" data-id="${esc(n.id)}" aria-label="Editar">${svg('edit', 14)}</button>
+                      <button type="button" class="icon-btn danger" style="width:34px; height:34px;" data-action="delete-note" data-id="${esc(n.id)}" aria-label="Eliminar">${svg('trash', 14)}</button>
+                    </div>
+                  </div>
+                  ${n.content ? `<div class="muted wrap-text" style="white-space:pre-wrap; color:#d4d4dc;">${esc(n.content)}</div>` : ''}
                 </div>
-              </div>
-              ${n.content ? `<div class="muted wrap-text" style="white-space:pre-wrap; color:#d4d4d8;">${esc(n.content)}</div>` : ''}
-            </div>
-          `).join('')}
+              `;
+            }).join('')}
+          </div>
         `;
       }
 
@@ -2466,7 +2735,6 @@
           else { totalExp += amt; if (isM) monthExp += amt; }
         });
         const balance = totalInc - totalExp;
-
         const filteredTx = ui.data.transactions.filter((t) => ui.txFilter === 'all' || t.type === ui.txFilter);
 
         return `
@@ -2502,7 +2770,7 @@
 
           <div class="card">
             <div>
-              <div class="dim">Balance Total</div>
+              <div class="dim">Balance Neto</div>
               <div class="stat-val" style="font-size:28px; margin-top:2px;">${fmtMoney(balance)}</div>
             </div>
             <div class="grid-2">
@@ -2542,17 +2810,55 @@
         `;
       }
 
-      // --- 8. CONFIGURACIÓN (24 TEMAS + PERSONALIZAR BARRA INFERIOR + BACKUP) ---
+      // --- 8. CONFIGURACIÓN (PWA REAL + 24 TEMAS + BARRA INFERIOR + CUENTA) ---
       function renderSettings() {
+        const standalone = isRunningStandalone();
         return `
           <div class="section-head">
             <h2 class="section-title">Configuración</h2>
           </div>
 
+          <!-- TARJETA PWA REAL PARA ANDROID -->
+          <div class="card" style="border-color:var(--accent-border);">
+            <div class="row">
+              <span style="color:var(--accent-2); display:flex;">${svg('smartphone', 20)}</span>
+              <div>
+                <h3 class="card-title">Instalar como App Real (sin ícono de Chrome)</h3>
+                <div class="dim" style="margin-top:2px;">
+                  ${standalone
+                    ? '¡Ya estás usando FARRES APP en modo aplicación independiente!'
+                    : 'Para que Android te muestre "Instalar aplicación" real, descargá estos 4 archivos y subilos a tu GitHub junto a index.html.'}
+                </div>
+              </div>
+            </div>
+
+            ${deferredInstallPrompt ? `
+              <button type="button" class="btn btn-primary btn-block" data-action="trigger-pwa-install">
+                ${svg('download', 16)} Instalar FARRES APP ahora
+              </button>
+            ` : ''}
+
+            <div class="grid-2">
+              <button type="button" class="btn btn-soft btn-sm" data-action="dl-manifest">
+                ${svg('download', 14)} Descargar manifest.json
+              </button>
+              <button type="button" class="btn btn-soft btn-sm" data-action="dl-sw">
+                ${svg('download', 14)} Descargar sw.js
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="dl-icon-192">
+                ${svg('download', 14)} Descargar icon-192.png
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="dl-icon-512">
+                ${svg('download', 14)} Descargar icon-512.png
+              </button>
+            </div>
+          </div>
+
+          <!-- PERSONALIZAR BARRA INFERIOR -->
           <div class="card">
             <div>
               <h3 class="card-title">Personalizar Barra Inferior</h3>
-              <div class="dim" style="margin-top:3px;">Elegí exactamente qué secciones querés ver abajo. Siempre podés volver acá desde el engranaje de arriba.</div>
+              <div class="dim" style="margin-top:3px;">Activá solo las secciones que usás todos los días. El botón de ajustes siempre queda arriba a la derecha.</div>
             </div>
             <div style="display:flex; flex-direction:column; gap:8px;">
               ${MODULES.map((m) => `
@@ -2569,10 +2875,11 @@
             </div>
           </div>
 
+          <!-- 24 TEMAS DE COLORES -->
           <div class="card">
             <div>
               <h3 class="card-title">Temas y Colores (24 combinaciones)</h3>
-              <div class="dim" style="margin-top:3px;">Tocá cualquier tema para aplicarlo al instante en toda la aplicación.</div>
+              <div class="dim" style="margin-top:3px;">Tocá cualquier tema para cambiar toda la app y la barra del celular al instante.</div>
             </div>
             <div class="theme-grid">
               ${THEMES.map((t) => `
@@ -2584,6 +2891,7 @@
             </div>
           </div>
 
+          <!-- RESPALDO Y CUENTA -->
           <div class="card">
             <h3 class="card-title">Respaldo y Cuenta</h3>
             <div class="grid-2">
@@ -2635,10 +2943,10 @@
         const m = ui.confirmModal;
         return `
           <div class="modal-backdrop">
-            <div class="modal-sheet" style="max-width:380px;">
+            <div class="modal-sheet">
               <div>
                 <h3 class="card-title" style="font-size:16px;">${esc(m.title)}</h3>
-                ${m.message ? `<div class="muted wrap-text" style="margin-top:6px;">${esc(m.message)}</div>` : ''}
+                ${m.message ? `<div class="muted" style="margin-top:6px;">${esc(m.message)}</div>` : ''}
               </div>
               <div class="grid-2">
                 <button type="button" class="btn btn-secondary" data-action="confirm-cancel">Cancelar</button>
@@ -2650,9 +2958,13 @@
       }
 
       // =======================================================================
-      // 8. RENDER PRINCIPAL Y MANEJO DE EVENTOS
+      // 10. RENDER PRINCIPAL Y MANEJADORES DE EVENTOS
       // =======================================================================
-      function render() {
+      function render(preserveScroll = true) {
+        const prevY = preserveScroll ? window.scrollY : 0;
+        // Aseguramos siempre que el scroll del documento esté libre cuando no hay modal bloqueando
+        document.body.style.overflow = '';
+
         const root = document.getElementById('app');
         if (!ui.session || !ui.data) {
           root.innerHTML = renderAuth();
@@ -2664,6 +2976,7 @@
         const isScrollNav = navItems.length > 5;
         const aw = ui.data.activeWorkout;
         const hasRestBar = !!(aw && aw.restEndTimestamp);
+        const activeMod = MODULES.find((m) => m.id === ui.tab);
 
         let bodyHtml = '';
         if (ui.tab === 'summary') bodyHtml = renderSummary();
@@ -2680,7 +2993,10 @@
             <header class="topbar">
               <div class="brand">
                 <div class="brand-icon">${svg('zap', 19)}</div>
-                <span class="brand-title">FARRES APP</span>
+                <div class="brand-text">
+                  <span class="brand-title">FARRES APP</span>
+                  <span class="brand-sub">${esc(activeMod ? activeMod.label : '')}</span>
+                </div>
               </div>
               <div class="topbar-actions">
                 ${aw ? `
@@ -2701,13 +3017,15 @@
 
             ${renderRestFloat()}
 
-            <nav class="bottom-nav ${isScrollNav ? 'scrollable' : 'compact'}" aria-label="Navegación principal">
-              ${navItems.map((item) => `
-                <button type="button" class="nav-item ${ui.tab === item.id ? 'active' : ''}" data-action="go-tab" data-tab="${item.id}">
-                  ${svg(item.icon, 20)}
-                  <span class="nav-label">${esc(item.shortLabel || item.label)}</span>
-                </button>
-              `).join('')}
+            <nav class="bottom-nav" aria-label="Navegación principal">
+              <div class="bottom-nav-inner ${isScrollNav ? 'scrollable' : 'compact'}">
+                ${navItems.map((item) => `
+                  <button type="button" class="nav-item ${ui.tab === item.id ? 'active' : ''}" data-action="go-tab" data-tab="${item.id}">
+                    ${svg(item.icon, 20)}
+                    <span class="nav-label">${esc(item.shortLabel || item.label)}</span>
+                  </button>
+                `).join('')}
+              </div>
             </nav>
 
             ${renderConfirmModal()}
@@ -2715,12 +3033,14 @@
         `;
 
         bindEvents();
+        if (preserveScroll && prevY > 0) {
+          window.scrollTo(0, prevY);
+        }
       }
 
       function bindEvents() {
         const root = document.getElementById('app');
 
-        // Login / Registro
         const authForm = document.getElementById('auth-form');
         if (authForm) {
           authForm.addEventListener('submit', (e) => {
@@ -2732,14 +3052,14 @@
             const displayName = String(fd.get('displayName') || '').trim() || username;
             if (!username || !password) {
               ui.authError = 'Completá usuario y contraseña.';
-              render();
+              render(false);
               return;
             }
             const accs = getAccounts();
             if (ui.authMode === 'register') {
               if (accs[username]) {
                 ui.authError = 'Ese usuario ya existe.';
-                render();
+                render(false);
                 return;
               }
               accs[username] = { username, displayName, password, data: createDefaultUserData() };
@@ -2748,24 +3068,23 @@
               saveSession(ui.session);
               ui.authError = '';
               loadUserData();
-              render();
+              render(false);
             } else {
               const acc = accs[username];
               if (!acc || acc.password !== password) {
                 ui.authError = 'Usuario o contraseña incorrectos.';
-                render();
+                render(false);
                 return;
               }
               ui.session = { username, displayName: acc.displayName || username };
               saveSession(ui.session);
               ui.authError = '';
               loadUserData();
-              render();
+              render(false);
             }
           });
         }
 
-        // Hábitos
         const habitForm = document.getElementById('habit-form');
         if (habitForm) {
           habitForm.addEventListener('submit', (e) => {
@@ -2790,7 +3109,6 @@
           });
         }
 
-        // Rutinas y ejercicios
         const routineCreateForm = document.getElementById('routine-create-form');
         if (routineCreateForm) {
           routineCreateForm.addEventListener('submit', (e) => {
@@ -2901,7 +3219,6 @@
           });
         }
 
-        // Dieta
         const dietDateInput = document.getElementById('diet-date-input');
         if (dietDateInput) {
           dietDateInput.addEventListener('change', (e) => {
@@ -2916,7 +3233,7 @@
             e.preventDefault();
             const fd = new FormData(dietGoalsForm);
             ui.data.diet.kcalGoal = Math.max(500, Number(fd.get('kcalGoal')) || 2400);
-            ui.data.diet.proteinGoal = Math.max(20, Number(fd.get('proteinGoal')) || 160);
+            ui.data.diet.proteinGoal = Math.max(20, Number(fd.get('proteinGoal')) || 150);
             ui.data.diet.waterGoalMl = Math.max(500, Number(fd.get('waterGoalMl')) || 3000);
             ui.dietGoalsOpen = false;
             persistData();
@@ -2944,7 +3261,6 @@
           });
         }
 
-        // Malos hábitos
         const bhForm = document.getElementById('bh-form');
         if (bhForm) {
           bhForm.addEventListener('submit', (e) => {
@@ -2959,7 +3275,6 @@
           });
         }
 
-        // Tareas y Notas
         const taskForm = document.getElementById('task-form');
         if (taskForm) {
           taskForm.addEventListener('submit', (e) => {
@@ -3005,18 +3320,19 @@
           });
         }
 
+        // Búsqueda de notas sin destruir foco ni scroll en celular
         const noteSearchInput = document.getElementById('note-search-input');
         if (noteSearchInput) {
           noteSearchInput.addEventListener('input', (e) => {
             ui.noteSearch = e.target.value;
-            const pos = e.target.selectionStart;
-            render();
-            const el = document.getElementById('note-search-input');
-            if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+            const q = ui.noteSearch.trim().toLowerCase();
+            document.querySelectorAll('#notes-list .note-card').forEach((card) => {
+              const hay = card.getAttribute('data-note-search') || '';
+              card.classList.toggle('hidden', !!(q && !hay.includes(q)));
+            });
           });
         }
 
-        // Finanzas
         const txForm = document.getElementById('tx-form');
         if (txForm) {
           txForm.addEventListener('submit', (e) => {
@@ -3039,7 +3355,6 @@
           });
         }
 
-        // Series en vivo
         root.querySelectorAll('[data-set-field]').forEach((inp) => {
           inp.addEventListener('input', () => {
             const aw = ui.data.activeWorkout;
@@ -3054,7 +3369,6 @@
           });
         });
 
-        // Importar JSON
         const importInput = document.getElementById('import-file-input');
         if (importInput) {
           importInput.addEventListener('change', (e) => {
@@ -3069,7 +3383,7 @@
                 ui.data = Object.assign(base, incoming);
                 ui.data.navConfig = Object.assign(base.navConfig, incoming.navConfig || {});
                 ui.data.diet = Object.assign(base.diet, incoming.diet || {});
-                applyTheme(ui.data.theme || 'morado-neon');
+                applyTheme(ui.data.theme || 'violeta-neon');
                 persistData();
                 showToast('Respaldo importado');
                 render();
@@ -3081,12 +3395,11 @@
           });
         }
 
-        // Drag handles
+        // Enganche de drag EXCLUSIVO en las manijas .drag-handle
         root.querySelectorAll('[data-drag-handle]').forEach((handle) => {
-          initPointerDrag(handle, handle.getAttribute('data-drag-handle'), handle.getAttribute('data-id'));
+          initHandleDrag(handle, handle.getAttribute('data-drag-handle'), handle.getAttribute('data-id'));
         });
 
-        // Delegación de clics
         root.querySelectorAll('[data-action]').forEach((btn) => {
           btn.addEventListener('click', (e) => {
             const action = btn.getAttribute('data-action');
@@ -3101,9 +3414,9 @@
         const val = el.getAttribute('data-val');
         const id = el.getAttribute('data-id');
 
-        if (action === 'auth-mode') { ui.authMode = val; ui.authError = ''; render(); return; }
-        if (action === 'toggle-auth-pass') { ui.authShowPass = !ui.authShowPass; render(); return; }
-        if (action === 'go-tab') { ui.tab = el.getAttribute('data-tab'); ui.habitReorderMode = false; render(); return; }
+        if (action === 'auth-mode') { ui.authMode = val; ui.authError = ''; render(false); return; }
+        if (action === 'toggle-auth-pass') { ui.authShowPass = !ui.authShowPass; render(false); return; }
+        if (action === 'go-tab') { ui.tab = el.getAttribute('data-tab'); ui.habitReorderMode = false; render(false); window.scrollTo(0, 0); return; }
 
         if (action === 'confirm-cancel') { ui.confirmModal = null; render(); return; }
         if (action === 'confirm-ok') {
@@ -3114,7 +3427,22 @@
           return;
         }
 
-        // --- CONFIGURACIÓN ---
+        // --- PWA & CONFIGURACIÓN ---
+        if (action === 'trigger-pwa-install') {
+          if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.then(() => {
+              deferredInstallPrompt = null;
+              render();
+            }).catch(() => {});
+          }
+          return;
+        }
+        if (action === 'dl-manifest') { downloadManifestJson(); return; }
+        if (action === 'dl-sw') { downloadServiceWorkerJs(); return; }
+        if (action === 'dl-icon-192') { downloadAppIconPng(192); return; }
+        if (action === 'dl-icon-512') { downloadAppIconPng(512); return; }
+
         if (action === 'set-theme') {
           ui.data.theme = val;
           applyTheme(val);
@@ -3139,12 +3467,7 @@
         }
         if (action === 'export-json') {
           const blob = new Blob([JSON.stringify({ app: 'FARRES_APP', exportedAt: new Date().toISOString(), data: ui.data }, null, 2)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `farres-app-${ui.session.username}-${dateKey()}.json`;
-          a.click();
-          URL.revokeObjectURL(url);
+          triggerBlobDownload(blob, `farres-app-${ui.session.username}-${dateKey()}.json`);
           showToast('Respaldo descargado');
           return;
         }
@@ -3156,15 +3479,15 @@
         if (action === 'logout') {
           ui.confirmModal = {
             title: '¿Cerrar sesión?',
-            message: 'Tus datos quedan guardados en este dispositivo para cuando vuelvas a iniciar sesión.',
+            message: 'Tus datos quedan guardados en este dispositivo para cuando vuelvas a entrar.',
             confirmText: 'Cerrar sesión',
             danger: true,
             onConfirm: () => {
               ui.session = null;
               ui.data = null;
               saveSession(null);
-              applyTheme('morado-neon');
-              render();
+              applyTheme('violeta-neon');
+              render(false);
             }
           };
           render();
@@ -3175,8 +3498,8 @@
         if (action === 'toggle-habit-reorder') { ui.habitReorderMode = !ui.habitReorderMode; render(); return; }
         if (action === 'toggle-habit-form') {
           ui.habitFormOpen = !ui.habitFormOpen;
-          if (!ui.habitFormOpen) ui.habitEditId = null;
-          else { ui.habitEditId = null; ui.habitFormDays = ALL_DAYS.slice(); }
+          ui.habitEditId = null;
+          if (ui.habitFormOpen) ui.habitFormDays = ALL_DAYS.slice();
           render();
           return;
         }
@@ -3186,7 +3509,8 @@
           ui.habitEditId = h.id;
           ui.habitFormDays = (h.days || ALL_DAYS).slice();
           ui.habitFormOpen = true;
-          render();
+          render(false);
+          window.scrollTo(0, 0);
           return;
         }
         if (action === 'habit-days-preset') {
@@ -3247,7 +3571,7 @@
         }
 
         // --- FITNESS ---
-        if (action === 'gym-subtab') { ui.gymSubTab = val; render(); return; }
+        if (action === 'gym-subtab') { ui.gymSubTab = val; render(false); return; }
         if (action === 'select-routine') { ui.editRoutineId = id; ui.exEditId = null; ui.routineRenameId = null; render(); return; }
         if (action === 'toggle-rename-routine') {
           ui.routineRenameId = ui.routineRenameId === ui.editRoutineId ? null : ui.editRoutineId;
@@ -3259,7 +3583,7 @@
           if (!r) return;
           ui.confirmModal = {
             title: '¿Eliminar rutina?',
-            message: `Se eliminará "${r.name}". El historial de entrenos previos se conserva.`,
+            message: `Se eliminará "${r.name}". Tu historial de entrenamientos previos queda guardado.`,
             confirmText: 'Eliminar',
             danger: true,
             onConfirm: () => {
@@ -3318,7 +3642,7 @@
           ui.restDoneBanner = false;
           persistData();
           showToast('Entrenamiento iniciado');
-          render();
+          render(false);
           return;
         }
         if (action === 'toggle-pause-workout') {
@@ -3443,7 +3767,7 @@
               ui.gymSubTab = 'history';
               persistData();
               showToast('¡Entrenamiento guardado!');
-              render();
+              render(false);
             }
           };
           render();
@@ -3460,7 +3784,7 @@
               ui.restDoneBanner = false;
               persistData();
               showToast('Sesión descartada');
-              render();
+              render(false);
             }
           };
           render();
@@ -3516,7 +3840,7 @@
           if (!bh) return;
           ui.confirmModal = {
             title: '¿Reiniciar racha?',
-            message: `Tu mejor marca en "${bh.name}" quedará guardada, y el contador volverá a cero.`,
+            message: `Tu mejor marca en "${bh.name}" queda guardada y el contador vuelve a cero.`,
             confirmText: 'Reiniciar',
             danger: true,
             onConfirm: () => {
@@ -3538,8 +3862,8 @@
           return;
         }
 
-        // --- AGENDA (TAREAS Y NOTAS) ---
-        if (action === 'agenda-subtab') { ui.agendaSubTab = val; render(); return; }
+        // --- AGENDA ---
+        if (action === 'agenda-subtab') { ui.agendaSubTab = val; render(false); return; }
         if (action === 'toggle-task-form') { ui.taskFormOpen = !ui.taskFormOpen; render(); return; }
         if (action === 'toggle-task') {
           const t = ui.data.tasks.find((x) => x.id === id);
@@ -3558,7 +3882,7 @@
           render();
           return;
         }
-        if (action === 'edit-note') { ui.noteEditId = id; ui.noteFormOpen = true; render(); return; }
+        if (action === 'edit-note') { ui.noteEditId = id; ui.noteFormOpen = true; render(false); window.scrollTo(0, 0); return; }
         if (action === 'pin-note') {
           const n = ui.data.notes.find((x) => x.id === id);
           if (n) { n.pinned = !n.pinned; persistData(); render(); }
@@ -3584,9 +3908,9 @@
         }
       }
 
-      // Inicialización
+      // Arranque
       loadUserData();
-      render();
+      render(false);
     })();
   </script>
 </body>
